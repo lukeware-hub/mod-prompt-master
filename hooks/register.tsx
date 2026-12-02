@@ -496,6 +496,39 @@ const APP_ORIGINS = ['sdk', 'bridge', 'unclassified']
 // own words, so it is rewritten too. Only that plugin: any other plugin's prompt is left as it is.
 const isLukeVoice = (origin: { kind: string; name?: string }) => origin.kind === 'plugin' && origin.name === 'luke-voice'
 
+// luke-voice also starts voice tasks as subagents (`agent.spawn`) and adds notes to a running turn
+// (`session.append`). Those are the plugin's own calls, which `next.origin` names, set by the host.
+const LUKE_VOICE = 'luke-voice'
+
+// luke-voice marks where the user's spoken words start and end in every prompt it builds. Only those words
+// are rewritten: luke-voice's own lines around them (plan first, where to work, the answer's language) stay
+// as written. luke-voice writes the same pair (hooks/prompt-master.ts there), so a change here goes there too.
+export const SPEECH_OPEN = '<user-speech>'
+export const SPEECH_CLOSE = '</user-speech>'
+// A marked slice, its own line breaks next to the markers left out. Split by it, odd parts are the speech.
+const SPEECH = new RegExp(`${SPEECH_OPEN}\\n?([\\s\\S]*?)\\n?${SPEECH_CLOSE}`)
+
+const hasSpeech = (text: string) => SPEECH.test(text)
+const withoutMarkers = (text: string) => text.split(SPEECH_OPEN).join('').split(SPEECH_CLOSE).join('')
+
+// The text with each marked slice replaced by its rewrite and no marker left. The slice stays as spoken
+// when the rewrite is off, fails or throws, so the markers never reach the model.
+async function rewriteSpeech($: EngineInterface, text: string) {
+  const parts = text.split(SPEECH)
+  let out = ''
+  for (const [i, part] of parts.entries()) {
+    out += i % 2 === 1 ? (await improve($, part).catch(() => '')) || part : withoutMarkers(part)
+  }
+  return out
+}
+
+// The text with the markers taken out and the speech as spoken: what goes on when a hook fails.
+const unmarked = (text: string) => withoutMarkers(text.split(SPEECH).join(''))
+
+// A row's text block that holds marked speech, as its text; null for any other block.
+const speechOf = (block: { type: string; [field: string]: unknown }) =>
+  block.type === 'text' && typeof block.text === 'string' && hasSpeech(block.text) ? block.text : null
+
 async function isUserSend($: EngineInterface, origin: { kind: string }) {
   if (origin.kind === 'composer') {
     return true
@@ -530,13 +563,51 @@ export const register: Register = on => {
       return next(e)
     }
 
+    // luke-voice's own lines stay as written: only the speech it marked is rewritten.
+    if (isLukeVoice(e.origin) && hasSpeech(e.text)) {
+      const text = await rewriteSpeech($, e.text)
+      remember(e.text, text)
+      return next({ ...e, text })
+    }
+
     // On any failure, send the original prompt untouched.
     const better = await improve($, e.text)
     if (better) {
       remember(e.text, better)
     }
     return next(better ? { ...e, text: better } : e)
-  }).catch(($, e, next) => next(e))
+  }).catch(($, e, next) => next(isLukeVoice(e.origin) ? { ...e, text: unmarked(e.text) } : e))
+
+  // A voice task luke-voice starts as a subagent: only the speech it marked is rewritten. A resumed run takes
+  // no rewrite, and a workflow agent's prompt is its script's, so both pass as they are, as does any other spawn.
+  on('agent.spawn', async ($, e, next) => {
+    if (next.origin.plugin !== LUKE_VOICE || e.resume || e.workflow || !hasSpeech(e.prompt)) {
+      return next(e)
+    }
+    return next({ ...e, prompt: await rewriteSpeech($, e.prompt) })
+  }).catch(($, e, next) => next(next.origin.plugin !== LUKE_VOICE || e.resume || e.workflow ? e : { ...e, prompt: unmarked(e.prompt) }))
+
+  // A note luke-voice adds to Claude's running turn: the same, in each of its text blocks.
+  on('session.append', { door: 'note' }, async ($, e, next) => {
+    if (next.origin.plugin !== LUKE_VOICE || !e.message.content.some(block => speechOf(block) !== null)) {
+      return next(e)
+    }
+    const content = []
+    for (const block of e.message.content) {
+      const text = speechOf(block)
+      content.push(text === null ? block : { ...block, text: await rewriteSpeech($, text) })
+    }
+    return next({ ...e, message: { ...e.message, content } })
+  }).catch(($, e, next) => {
+    if (next.origin.plugin !== LUKE_VOICE) {
+      return next(e)
+    }
+    const content = e.message.content.map(block => {
+      const text = speechOf(block)
+      return text === null ? block : { ...block, text: unmarked(text) }
+    })
+    return next({ ...e, message: { ...e.message, content } })
+  })
 
   // Desktop: the bubble shows what the model received, as the terminal does, not the draft as typed.
   on('ui.render', { component: 'UserMessage' }, async ($, e, next) => {

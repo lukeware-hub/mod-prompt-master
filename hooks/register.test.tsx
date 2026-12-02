@@ -1,5 +1,8 @@
 import { expect, mock, test } from 'claude-code/testing'
+import type { MockSession, Plugin } from 'claude-code/testing'
 import type { Args, CommandInfo, ModelCompleteResult, On, SessionMessage } from 'claude-code'
+
+import { SPEECH_CLOSE, SPEECH_OPEN } from './register'
 
 const PROMPT = {
   text: 'fix the login bug in auth.ts',
@@ -1196,6 +1199,177 @@ test('a prompt from any other plugin is sent as typed', async ($, on) => {
 
   expect(asked).toEqual([])
   expect(sent).toEqual([PROMPT.text])
+})
+
+// A prompt as luke-voice builds it: its own lines around the user's speech, which it marks.
+const FRAMED = `The user asked for this out loud:\n\n<user-speech>\n${PROMPT.text}\n</user-speech>\n\nPlan first, then do it.`
+// The same with the markers taken out and the speech as spoken.
+const UNMARKED = `The user asked for this out loud:\n\n${PROMPT.text}\n\nPlan first, then do it.`
+// The same with only the speech rewritten.
+const REWRITTEN = `The user asked for this out loud:\n\n${PLAIN}\nGoal: fix the login bug in auth.ts.\n\nPlan first, then do it.`
+
+// Stands for a plugin that makes its own calls as luke-voice makes them: the command `spawn` starts a
+// subagent and `note` adds a note to the running turn, each with the arguments as text. (A prompt is
+// submitted by the test itself, with luke-voice's origin, since a command hook may not submit one.)
+const caller = (name: string): Plugin => ({
+  name,
+  register(on) {
+    on('command.run', async ($, e, next) => {
+      if (e.command === 'spawn') {
+        await $.agent.spawn({ prompt: e.args, description: 'voice task' })
+      } else if (e.command === 'note') {
+        await $.session.append({ message: { type: 'user', content: [{ type: 'text', text: e.args }] } })
+      } else {
+        return next(e)
+      }
+      return { text: '' }
+    })
+  },
+})
+const LUKE_VOICE = { plugins: [caller('luke-voice')] }
+const OTHER_MOD = { plugins: [caller('other-mod')] }
+
+// Runs one of the caller's commands; the origin is not the user's, so Prompt Master's own command hook passes it on.
+const call = ($: { command: { run: (e: Args<'command.run'>) => Promise<unknown> } }, command: string, text: string) =>
+  $.command.run({ command, args: text, origin: { kind: 'scheduled-trigger' } } as Args<'command.run'>)
+
+// What reached the engine: each subagent's prompt and each note's text.
+function spawns(on: On) {
+  const spawned: string[] = []
+  on('agent.spawn', (_, e) => (spawned.push(e.prompt), { model: 'test', agentId: `agent-${spawned.length}` }))
+  return spawned
+}
+const notes = (session: MockSession) => session.appended().map(row => row.message.content.map(block => String(block.text)).join(''))
+
+test('the speech markers are the ones luke-voice writes', () => {
+  expect([SPEECH_OPEN, SPEECH_CLOSE]).toEqual(['<user-speech>', '</user-speech>'])
+})
+
+test('a luke-voice subagent has only the marked speech rewritten, its own lines kept', LUKE_VOICE, async ($, on) => {
+  const { asked } = engine(on)
+  const spawned = spawns(on)
+
+  await call($, 'spawn', FRAMED)
+
+  expect(spawned).toEqual([REWRITTEN])
+  expect(asked).toHaveLength(1)
+  expect(asked[0]).toContain(`<draft>\n${PROMPT.text}\n</draft>`)
+  expect(asked[0]).not.toContain('Plan first')
+})
+
+test("another plugin's subagent is started as it asked, markers and all", OTHER_MOD, async ($, on) => {
+  const { asked } = engine(on)
+  const spawned = spawns(on)
+
+  await call($, 'spawn', FRAMED)
+
+  expect(asked).toEqual([])
+  expect(spawned).toEqual([FRAMED])
+})
+
+test('a luke-voice subagent gets the speech as spoken, without markers, when rewriting is off', LUKE_VOICE, async ($, on) => {
+  mock.store(on, { isOn: false })
+  const { asked } = engine(on)
+  const spawned = spawns(on)
+
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await call($, 'spawn', FRAMED)
+
+  expect(asked).toEqual([])
+  expect(spawned).toEqual([UNMARKED])
+})
+
+test('a luke-voice subagent gets the speech as spoken, without markers, when the rewrite fails', LUKE_VOICE, async ($, on) => {
+  engine(on, '')
+  const spawned = spawns(on)
+
+  await call($, 'spawn', FRAMED)
+
+  expect(spawned).toEqual([UNMARKED])
+})
+
+test('a luke-voice subagent gets the speech as spoken, without markers, when the model call throws', LUKE_VOICE, async ($, on) => {
+  on('settings.read', () => ({ value: {} }))
+  on('session.messages', () => ({ value: [] }))
+  on('model.complete', () => {
+    throw new Error('network down')
+  })
+  const spawned = spawns(on)
+
+  await call($, 'spawn', FRAMED)
+
+  expect(spawned).toEqual([UNMARKED])
+})
+
+test('a luke-voice subagent with no marked speech is started as it asked', LUKE_VOICE, async ($, on) => {
+  const { asked } = engine(on)
+  const spawned = spawns(on)
+
+  await call($, 'spawn', 'Summarize the call.')
+
+  expect(asked).toEqual([])
+  expect(spawned).toEqual(['Summarize the call.'])
+})
+
+test('a luke-voice note to the running turn has only the marked speech rewritten', LUKE_VOICE, async ($, on) => {
+  const { asked } = engine(on)
+  const session = mock.session(on)
+
+  await call($, 'note', FRAMED)
+
+  expect(asked).toHaveLength(1)
+  expect(notes(session)).toEqual([REWRITTEN])
+})
+
+test("another plugin's note is added as it asked", OTHER_MOD, async ($, on) => {
+  const { asked } = engine(on)
+  const session = mock.session(on)
+
+  await call($, 'note', FRAMED)
+
+  expect(asked).toEqual([])
+  expect(notes(session)).toEqual([FRAMED])
+})
+
+test('a luke-voice note keeps the speech as spoken, without markers, when rewriting is off', LUKE_VOICE, async ($, on) => {
+  mock.store(on, { isOn: false })
+  const { asked } = engine(on)
+  const session = mock.session(on)
+
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await call($, 'note', FRAMED)
+
+  expect(asked).toEqual([])
+  expect(notes(session)).toEqual([UNMARKED])
+})
+
+test('a luke-voice prompt has only the marked speech rewritten, its own lines kept', async ($, on) => {
+  const { sent, asked } = engine(on)
+
+  await $.prompt.submit({ ...PROMPT, text: FRAMED, origin: { kind: 'plugin', name: 'luke-voice' } })
+
+  expect(sent).toEqual([REWRITTEN])
+  expect(asked).toHaveLength(1)
+  expect(asked[0]).not.toContain('Plan first')
+})
+
+test('a luke-voice prompt keeps the speech as spoken, without markers, when rewriting is off', async ($, on) => {
+  mock.store(on, { isOn: false })
+  const { sent, asked } = engine(on)
+
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await $.prompt.submit({ ...PROMPT, text: FRAMED, origin: { kind: 'plugin', name: 'luke-voice' } })
+
+  expect(asked).toEqual([])
+  expect(sent).toEqual([UNMARKED])
+})
+
+test('a luke-voice prompt keeps the speech as spoken, without markers, when the rewrite fails', async ($, on) => {
+  const { sent } = engine(on, '')
+
+  await $.prompt.submit({ ...PROMPT, text: FRAMED, origin: { kind: 'plugin', name: 'luke-voice' } })
+
+  expect(sent).toEqual([UNMARKED])
 })
 
 test('a scheduled or task prompt on an app surface is never rewritten', async ($, on) => {
