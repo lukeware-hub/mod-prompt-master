@@ -616,6 +616,10 @@ function isCommandLine(line: string, names: Set<string>) {
   return name !== undefined && names.has(name)
 }
 
+// `raw:` at the start sends one prompt as typed: the prefix and one space or tab go, nothing else changes.
+const RAW = /^\s*raw:[^\S\n]?/i
+const withoutRaw = (text: string) => (RAW.test(text) ? text.replace(RAW, '') : null)
+
 // The terminal stamps the user's own Enter as `composer`. The Claude desktop app hosts the session as the SDK's
 // (or the bridge's) turn, or leaves it unclassified, so those count as the user's send only when the session
 // draws on an app surface: a `claude -p` run draws nowhere, and a scheduled or peer prompt has its own kind.
@@ -693,6 +697,12 @@ export const register: Register = on => {
     // A command's text is rewritten at command.run, where its arguments can still change.
     if (e.command || e.isMeta || !(isLukeVoice(e.origin) || (await isUserSend($, e.origin)))) {
       return next(e)
+    }
+
+    const raw = isLukeVoice(e.origin) ? null : withoutRaw(e.text)
+    if (raw !== null) {
+      remember($, e.text, raw)
+      return next({ ...e, text: raw })
     }
 
     // luke-voice's own lines stay as written: only the speech it marked is rewritten.

@@ -1582,3 +1582,36 @@ test('an ok to an instruction for the user is not turned into an authorization',
   expect(systems[0]).toContain('only when the session asked whether the assistant may do something')
   expect(systems[0]).toContain('Not: Goal: Ok, autorizado: mandar o teste 6.')
 })
+
+test('a prompt that starts with raw: is sent without the prefix and without asking the model', async ($, on) => {
+  const { sent, asked } = engine(on)
+  await $.prompt.submit({ ...PROMPT, text: 'raw: roda os testes' })
+  expect(sent).toEqual(['roda os testes'])
+  expect(asked).toEqual([])
+})
+
+test('raw: works in any case and with rewriting off', async ($, on) => {
+  const { sent, asked } = engine(on, undefined, {}, [], false, '', undefined, false)
+  await $.prompt.submit({ ...PROMPT, text: 'Raw: x' })
+  await $.prompt.submit({ ...PROMPT, text: 'RAW: y' })
+  expect(sent).toEqual(['x', 'y'])
+  expect(asked).toEqual([])
+})
+
+test('raw: with nothing after it sends an empty prompt', async ($, on) => {
+  const { sent } = engine(on)
+  await $.prompt.submit({ ...PROMPT, text: 'raw:' })
+  expect(sent).toEqual([''])
+})
+
+test('raw: in the middle of a prompt is not a bypass', async ($, on) => {
+  const { asked } = engine(on)
+  await $.prompt.submit({ ...PROMPT, text: 'explica o raw: do mod' })
+  expect(asked.length).toBe(1)
+})
+
+test('a luke-voice prompt that starts with raw: keeps the prefix', async ($, on) => {
+  const { sent } = engine(on, 'Goal: x.')
+  await $.prompt.submit({ ...PROMPT, text: `raw: ${SPEECH_OPEN}x${SPEECH_CLOSE}`, origin: { kind: 'plugin', name: 'luke-voice' } })
+  expect(sent[0]?.startsWith('raw: ')).toBe(true)
+})
