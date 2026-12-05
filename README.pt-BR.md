@@ -106,6 +106,11 @@ Depois **abra uma sessão nova** (reinicie o app no Desktop) para o mod carregar
   mod acrescenta. Um rascunho que já pede algo, uma pergunta ou uma afirmação que não relata falha não ganham nada.
 - Uma pergunta de status (`funcionou?`) vira "verificar se…", e só nomeia o assunto da última resposta quando ela o
   tem; nunca adivinha um último pedido.
+- Um pedido de código (um verbo como corrige, cria, refatora, muda, adiciona, revisa, fix, add, refactor, review)
+  também ganha as diretrizes de código do Karpathy numa frase, depois da Observação: "Antes de codar, diga suas
+  suposições; faça o mínimo, mexa só no necessário e defina como verificar o resultado." Perguntas, explicações,
+  relatos de problema, "roda os testes" e respostas curtas não ganham. A detecção é feita no código, sem chamada a
+  mais.
 - Nomes de código ganham crases mesmo quando você os digita sem (`withClosing`, `register.tsx`, `CORRECTOR`);
   palavras comuns de programação (commit, branch, build, deploy, merge, push, bug, test) e texto entre aspas ficam
   como digitados.

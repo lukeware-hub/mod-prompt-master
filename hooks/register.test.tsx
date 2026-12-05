@@ -329,7 +329,7 @@ test('in Portuguese a rewrite that already ends with the Observation line is not
 
   await $.prompt.submit(PROMPT)
 
-  expect(sent).toEqual([`Contexto: Revisão do \`utils.ts\`.\n\nObjetivo: Revise o \`utils.ts\`.\n\n${OBSERVATION}`])
+  expect(sent).toEqual([`Contexto: Revisão do \`utils.ts\`.\n\nObjetivo: Revise o \`utils.ts\`.\n\n${OBSERVATION} ${KARPATHY}`])
 })
 
 test('in Portuguese a rewrite that forgot the Observation line gets it added as the last line', async ($, on) => {
@@ -337,7 +337,7 @@ test('in Portuguese a rewrite that forgot the Observation line gets it added as 
 
   await $.prompt.submit(PROMPT)
 
-  expect(sent).toEqual([`Contexto: Revisão do \`utils.ts\`.\n\nObjetivo: Revise o \`utils.ts\`.\n\n${OBSERVATION}`])
+  expect(sent).toEqual([`Contexto: Revisão do \`utils.ts\`.\n\nObjetivo: Revise o \`utils.ts\`.\n\n${OBSERVATION} ${KARPATHY}`])
 })
 
 test('in Portuguese the Observation line is always the fixed sentence, so the model wording is replaced', async ($, on) => {
@@ -346,7 +346,7 @@ test('in Portuguese the Observation line is always the fixed sentence, so the mo
 
   await $.prompt.submit(PROMPT)
 
-  expect(sent).toEqual([`Contexto: Revisão do \`utils.ts\`.\n\nObjetivo: Revise o \`utils.ts\`.\n\n${OBSERVATION}`])
+  expect(sent).toEqual([`Contexto: Revisão do \`utils.ts\`.\n\nObjetivo: Revise o \`utils.ts\`.\n\n${OBSERVATION} ${KARPATHY}`])
 })
 
 test('other languages are left as the model wrote them', async ($, on) => {
@@ -560,7 +560,7 @@ for (const language of ['Portuguese', 'português', 'pt']) {
 
     await $.prompt.submit(PROMPT)
 
-    expect(sent).toEqual([`${PLAIN_PT}\n\nObjetivo: Revise o \`utils.ts\`.\n\n${OBSERVATION}`])
+    expect(sent).toEqual([`${PLAIN_PT}\n\nObjetivo: Revise o \`utils.ts\`.\n\n${OBSERVATION} ${KARPATHY}`])
   })
 }
 
@@ -569,7 +569,7 @@ test('a rewrite that only says multiple choice, with no recommendation, still ge
 
   await $.prompt.submit(PROMPT)
 
-  expect(sent[0]).toEndWith(OBSERVATION)
+  expect(sent[0]).toEndWith(`${OBSERVATION} ${KARPATHY}`)
 })
 
 for (const [status, calls] of [[429, 1], [401, 1], [400, 2], [500, 2]] as const) {
@@ -643,7 +643,7 @@ test('the closing line is replaced, not doubled, when the model words it differe
 
   await $.prompt.submit(PROMPT)
 
-  expect(sent).toEqual([`${PLAIN_PT}\n\nObjetivo: Revise o \`utils.ts\`.\n\n${OBSERVATION}`])
+  expect(sent).toEqual([`${PLAIN_PT}\n\nObjetivo: Revise o \`utils.ts\`.\n\n${OBSERVATION} ${KARPATHY}`])
 })
 
 test('the Observation line is added when the language is Brazilian Portuguese', async ($, on) => {
@@ -651,7 +651,7 @@ test('the Observation line is added when the language is Brazilian Portuguese', 
 
   await $.prompt.submit(PROMPT)
 
-  expect(sent).toEqual([`${PLAIN_PT}\n\nObjetivo: Revise o \`utils.ts\`.\n\n${OBSERVATION}`])
+  expect(sent).toEqual([`${PLAIN_PT}\n\nObjetivo: Revise o \`utils.ts\`.\n\n${OBSERVATION} ${KARPATHY}`])
 })
 
 test('a reply of only spaces and invisible characters sends the draft as typed', async ($, on) => {
@@ -704,7 +704,7 @@ test('a draft that talks about multiple choice does not hide the missing closing
 
   await $.prompt.submit(PROMPT)
 
-  expect(sent[0]).toEndWith(OBSERVATION)
+  expect(sent[0]).toEndWith(`${OBSERVATION} ${KARPATHY}`)
 })
 
 test('the closing line worded "escolha múltipla" is replaced, not doubled', async ($, on) => {
@@ -713,7 +713,7 @@ test('the closing line worded "escolha múltipla" is replaced, not doubled', asy
 
   await $.prompt.submit(PROMPT)
 
-  expect(sent).toEqual([`${PLAIN_PT}\n\nObjetivo: Revise o \`utils.ts\`.\n\n${OBSERVATION}`])
+  expect(sent).toEqual([`${PLAIN_PT}\n\nObjetivo: Revise o \`utils.ts\`.\n\n${OBSERVATION} ${KARPATHY}`])
 })
 
 test('a short answer ending with a Spanish closing line is not dropped as a copy', async ($, on) => {
@@ -974,7 +974,7 @@ test('in Portuguese the labels are translated and spaced and the text of the tem
 
   await $.prompt.submit({ ...PROMPT, text: 'revisa o login, o erro aparece no `auth.ts`, nao mexa no `legacy.js`' })
 
-  expect(sent).toEqual([`Contexto: O erro aparece no \`auth.ts\`.\n\nObjetivo: Revisa o login e não mexa no \`legacy.js\`.\n\n${OBSERVATION}`])
+  expect(sent).toEqual([`Contexto: O erro aparece no \`auth.ts\`.\n\nObjetivo: Revisa o login e não mexa no \`legacy.js\`.\n\n${OBSERVATION} ${KARPATHY}`])
 })
 
 test('in other languages and with no language the template keeps the model words, only spaced', async ($, on) => {
@@ -1270,7 +1270,7 @@ test('a reply with no labels always gets the Context and Goal lines, in Portugue
 
   await $.prompt.submit(PROMPT)
 
-  expect(sent).toEqual([`${PLAIN_PT}\n\nObjetivo: Explica o que é exatamente o campo \`line\`.\n\n${OBSERVATION}`])
+  expect(sent).toEqual([`${PLAIN_PT}\n\nObjetivo: Explica o que é exatamente o campo \`line\`.\n\n${OBSERVATION} ${KARPATHY}`])
 })
 
 test('a reply that has only the Goal line gets a Context line before it', async ($, on) => {
@@ -1357,7 +1357,7 @@ test('a closing line with the Observation label is replaced, not doubled, whatev
 
   await $.prompt.submit(PROMPT)
 
-  expect(sent).toEqual([`${PLAIN_PT}\n\nObjetivo: Revise o \`utils.ts\`.\n\n${OBSERVATION}`])
+  expect(sent).toEqual([`${PLAIN_PT}\n\nObjetivo: Revise o \`utils.ts\`.\n\n${OBSERVATION} ${KARPATHY}`])
 })
 
 test('a short answer to a question that falls back to the spelling fix says it answers the question', async ($, on) => {
@@ -1384,7 +1384,7 @@ test('a long draft after a question keeps the plain Context in the spelling fix'
 
   await $.prompt.submit({ ...PROMPT, text: long })
 
-  expect(sent).toEqual([`${PLAIN_PT}\n\nObjetivo: ${long}\n\n${OBSERVATION}`])
+  expect(sent).toEqual([`${PLAIN_PT}\n\nObjetivo: ${long}\n\n${OBSERVATION} ${KARPATHY}`])
 })
 
 test('on the desktop the toggle sits in the footer beside the model picker', async ($, on) => {
@@ -1483,7 +1483,7 @@ test('the template lines are spaced apart by a blank line', async ($, on) => {
 test('in Portuguese the labels are translated and spaced, the Observation last', async ($, on) => {
   const { sent } = engine(on, 'Context: Revisão do `utils.ts`.\nGoal: Revisa o `utils.ts`.', { language: 'pt-BR' })
   await $.prompt.submit(PROMPT)
-  expect(sent).toEqual([`Contexto: Revisão do \`utils.ts\`.\n\nObjetivo: Revisa o \`utils.ts\`.\n\nObservação: ${CLOSING}`])
+  expect(sent).toEqual([`Contexto: Revisão do \`utils.ts\`.\n\nObjetivo: Revisa o \`utils.ts\`.\n\nObservação: ${CLOSING} ${KARPATHY}`])
 })
 
 test('in Spanish the labels are translated', async ($, on) => {
@@ -1496,4 +1496,27 @@ test('a Goal of several lines keeps its own lines together', async ($, on) => {
   const { sent } = engine(on, 'Context: Two tasks.\nGoal: Do this:\n- fix a.ts\n- test it')
   await $.prompt.submit(PROMPT)
   expect(sent).toEqual(['Context: Two tasks.\n\nGoal: Do this:\n- fix a.ts\n- test it'])
+})
+
+const KARPATHY = 'Antes de codar, diga suas suposições; faça o mínimo, mexa só no necessário e defina como verificar o resultado.'
+
+test('in Portuguese a code request gets the coding rule after the Observation sentence', async ($, on) => {
+  const { sent } = engine(on, 'Context: Bug no login.\nGoal: Corrige o bug no `auth.ts`.', { language: 'pt-BR' })
+  await $.prompt.submit({ ...PROMPT, text: 'corrige o bug no auth.ts' })
+  expect(sent).toEqual([`Contexto: Bug no login.\n\nObjetivo: Corrige o bug no \`auth.ts\`.\n\nObservação: ${CLOSING} ${KARPATHY}`])
+})
+
+test('in Portuguese a message that asks for no code change does not get the coding rule', async ($, on) => {
+  const { sent } = engine(on, 'Context: x.\nGoal: y.', { language: 'pt-BR' })
+  for (const text of ['ok', 'como funciona o login?', 'explica o withClosing', 'o deploy terminou?']) {
+    await $.prompt.submit({ ...PROMPT, text })
+  }
+  expect(sent).toHaveLength(4)
+  for (const out of sent) expect(out).not.toContain(KARPATHY)
+})
+
+test('a code request in another language keeps the template without the Portuguese coding rule', async ($, on) => {
+  const { sent } = engine(on, 'Context: Bug.\nGoal: Fix the login bug.', { language: 'en' })
+  await $.prompt.submit(PROMPT)
+  expect(sent[0]).not.toContain(KARPATHY)
 })
