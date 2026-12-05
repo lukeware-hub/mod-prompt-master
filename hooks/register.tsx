@@ -1,7 +1,8 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
-const isOn = atom({ plugin: 'mod-prompt-master', key: 'isOn' } as const, true)
+// Rewriting starts off in every session, the first one included; the toggle lasts only for the session.
+const isOn = atom({ plugin: 'mod-prompt-master', key: 'isOn' } as const, false)
 
 // Every call to the model uses this model and effort: the rewrite and the spelling-only fallback.
 const MODEL = 'sonnet'
@@ -293,7 +294,6 @@ Output only the final text: no preface, no explanation, no quotes, no code fence
 async function toggle($: EngineInterface) {
   await update($, isOn, v => !v)
   const active = await read($, isOn)
-  await $.store.set('isOn', active)
   $.ui.toast(`Prompt Master: ${active ? 'on' : 'off'}`)
   return active
 }
@@ -771,14 +771,7 @@ export const register: Register = on => {
     return next(better ? { ...e, args: [...lines.slice(0, firstText), better].join('\n') } : e)
   }).catch(($, e, next) => next(e))
 
-  // A saved choice that cannot be read keeps the default (on); the command is still registered, and the session still starts.
   on('session.start', async ($, e, next) => {
-    try {
-      const saved = await $.store.get('isOn')
-      if (typeof saved === 'boolean') {
-        await update($, isOn, () => saved)
-      }
-    } catch {}
     await $.command.register({ name: 'prompt-master', description: 'Turn prompt rewriting on or off' })
     return next(e)
   }).catch(($, e, next) => next(e))
