@@ -96,10 +96,10 @@ you should see `mod-prompt-master@mod-prompt-master`, status enabled. The `✦ P
   plainly, without adding goals you did not ask for. A draft of one or two sentences gets a Goal of one or two
   sentences. When the meaning cannot be worked out safely, your own words are kept with only the writing fixed.
 - An order stays an order (`agora teste ligado` never becomes "the test is on"), and a statement stays a statement.
-- A question becomes the action that answers it (`como funciona o login?` becomes `Explica como funciona o login.`),
-  and a polite request becomes the action itself (`vc pode rodar os testes?` becomes `Roda os testes.`). A real
-  question about what is possible (`consegue ler PDF?`) becomes `Explica se consegue ler PDF.`
-- A draft that only reports a failure keeps the report and gains one sentence, `Investiga a causa.`: the only
+- A question becomes the action that answers it (`como funciona o login?` becomes `Explicar como funciona o login.`),
+  and a polite request becomes the action itself (`vc pode rodar os testes?` becomes `Rodar os testes.`). A real
+  question about what is possible (`consegue ler PDF?`) becomes `Explicar se consegue ler PDF.`
+- A draft that only reports a failure keeps the report and gains one sentence, `Investigar a causa.`: the only
   action ever added. A draft that already asks for something, a question, or a statement that reports no failure
   gains nothing.
 - A status question (`funcionou?`) becomes "check whether…", naming its subject from the last reply only when the
@@ -118,8 +118,11 @@ you should see `mod-prompt-master@mod-prompt-master`, status enabled. The `✦ P
   `Contexto` / `Objetivo` / `Observação`, Spanish, French, German and Italian too; any other language, or none,
   keeps `Context` / `Goal` / `Observation`. The Observation sentence is the same every time (in Portuguese: "Na
   dúvida, leia o código; se continuar, pergunte em múltipla escolha com a opção recomendada e o motivo."); in
-  another language the model writes it with the same meaning. An informal imperative you typed (`roda`,
-  `faz`, `adiciona`) is kept as typed; only a negative one changes form (`não mexe` becomes `não mexa`).
+  another language the model writes it with the same meaning. The Goal always starts with your own verb in the infinitive, so it completes "O objetivo agora é…" (`roda` becomes
+  `Rodar`, `não mexe` becomes `Não mexer`); short answers stay as typed.
+- A clear Goal: vague words (`isso`, `ele`, `continua`, `opção 2`) are replaced by the subject they point to in the
+  last reply, never adding tasks. A yes to something the assistant asked to do names it (`sim, publica` becomes
+  `Sim, autorizado: publicar o plugin como v0.12.0.`); an ok to an instruction stays `Ok.`.
 - When the Language in `/config` is Portuguese (`pt`, `pt-BR`, `Portuguese`, `português`, `Brazilian Portuguese`),
   the mod always writes the Observation line itself, including in the spelling-only fallback. Other languages rely on
   the model.

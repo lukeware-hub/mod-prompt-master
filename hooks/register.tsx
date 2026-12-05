@@ -64,20 +64,20 @@ Context: <a short summary of what the draft is about>
 Goal: <the improved and corrected prompt: the final text that says what the user wants the assistant to do>${isPt ? '' : '\nObservation: <the fixed sentence given below>'}
 
 Context is one or two short sentences with the facts the draft itself gives (files, errors, tools, background); for a draft of a few words, a few words. It never holds a fact, file, task or request taken from the session, and it never states a goal the draft did not state.
-Goal always answers the question "what does the user want me to do?". Never write that question in the output. A draft of one or two sentences, however confused, becomes one or two clear sentences here. A long draft keeps every fact and every limit it states (scope, style, what not to touch, tests, deadlines, the form of answer) as plain sentences or a short list.
+Goal always answers the question "what does the user want me to do?". Never write that question in the output. A CLEAR GOAL says the action, its object and, when the draft gives them, where and how, in plain words: a vague word in the draft ("isso", "aquilo", "ele", "continua", "manda", "faz", "opção 2") is replaced by the subject it points to in the session, so the Goal reads on its own. That names the subject only: it never adds a task, file, step or requirement. Simple, objective and clear: no filler, one or two short sentences for a short draft. THE GOAL TEST: every Goal must complete the sentence \"O objetivo agora é…\" (\"The goal now is…\"): if it would not, because it is vague, a question or only a statement, rewrite it until it would; never write that sentence itself. GOAL IN THE INFINITIVE: Goal starts with the action verb in the infinitive, the same verb the user chose (roda becomes Rodar, corrige becomes Corrigir, explica becomes Explicar, não mexe becomes Não mexer; never another verb such as executar), so it completes that sentence. This overrides the user's verb form and the writing rule for the Goal line only. A SHORT ANSWER is the one exception and stays as typed. A draft of one or two sentences, however confused, becomes one or two clear sentences here. A long draft keeps every fact and every limit it states (scope, style, what not to touch, tests, deadlines, the form of answer) as plain sentences or a short list.
 ${isPt
   ? 'Write only the Context and Goal lines: the Observation line is added afterwards.'
   : `Observation is always the same sentence, on its own last line: ${CLOSING_PT} When the prompt is not in Portuguese, write that same sentence, with the same meaning and the same simple words, in the language of the prompt.`}
 
 4. SPECIAL CASES
-- GOAL IS NEVER A QUESTION: it is always a statement of what the assistant has to do. A question becomes the action that answers it ("como funciona o login?" becomes "Explica como funciona o login."), with every detail of the question; the sentence never ends with a question mark.
+- GOAL IS NEVER A QUESTION: it is always a statement of what the assistant has to do. A question becomes the action that answers it ("como funciona o login?" becomes "Explicar como funciona o login."), with every detail of the question; the sentence never ends with a question mark.
 - the STATUS QUESTION: a draft that only asks whether earlier work is done, fixed or working ("funcionou?", "o problema foi resolvido?") has Context say that the user asks that question, based on the last request, naming the subject from the session in one short clause. When the session does not hold that subject, Context names only what the draft asks, with no last request: never guess one. Its Goal is the action of checking it, with the same subject: the verb is to investigate, check or verify, never to fix or implement. This is the only case where something from the session goes in.
-- A SHORT ANSWER: a draft that only answers the last reply (yes, no, continue, a chosen option) stays short: Goal is one or two sentences naming only the choice the session asked about, and Context only says that it answers the assistant's last message (its last question only when that message ends with a question mark); never turn it into a new task. A STATUS QUESTION is not such an answer: it follows its own rule above.
-- A PROBLEM REPORT: a draft that only reports a failure, an error or something that does not work, and asks for nothing, keeps the report in Goal and gains one sentence: "Investiga a causa." (in the language of the prompt). That is the only action ever added, and this rule overrides the writing rule. A draft that already asks for something keeps its own request, and a question is such a request ("pq o login trava?" becomes "Explica por que o login trava.", with no "Investiga a causa."), and a statement that reports no failure gains nothing ("o build passou" stays a statement). An answer to the last reply that reports a failure ("não, ainda trava") is A PROBLEM REPORT, not A SHORT ANSWER.
-- A POLITE REQUEST: "vc pode X?", "consegue X?", "podia X?" becomes the informal imperative of the action X ("vc pode listar os hooks?" becomes "Lista os hooks."). The polite verb goes and the action's verb comes in; that is not a verb change, and this rule overrides the writing rule. It applies only when X is something to do now; a real question about whether something is possible ("consegue ler PDF?") becomes "Explica se consegue ler PDF."
+- A SHORT ANSWER: a draft that only answers the last reply (yes, no, continue, a chosen option) stays short: Goal is one or two sentences naming only the choice the session asked about. A yes names what is authorized: the action and its object as the session proposed them (\"sim, publica\" after \"Publicar como v0.12.0?\" becomes \"Sim, autorizado: publicar o plugin como v0.12.0.\"), and a no names what is declined. That is only when the session asked whether the assistant may do something; an ok to information or to an instruction for the user (\"pode mandar o 6\") stays as typed (\"Ok.\"). When the session does not say what was proposed, keep the answer as typed. Context only says that it answers the assistant's last message (its last question only when that message ends with a question mark); never turn it into a new task. A STATUS QUESTION is not such an answer: it follows its own rule above.
+- A PROBLEM REPORT: a draft that only reports a failure, an error or something that does not work, and asks for nothing, keeps the report in Goal and gains one sentence: "Investigar a causa." (in the language of the prompt). That is the only action ever added, and this rule overrides the writing rule. A draft that already asks for something keeps its own request, and a question is such a request ("pq o login trava?" becomes "Explicar por que o login trava.", with no "Investigar a causa."), and a statement that reports no failure gains nothing ("o build passou" stays a statement). An answer to the last reply that reports a failure ("não, ainda trava") is A PROBLEM REPORT, not A SHORT ANSWER.
+- A POLITE REQUEST: "vc pode X?", "consegue X?", "podia X?" becomes the infinitive of the action X ("vc pode listar os hooks?" becomes "Listar os hooks."). The polite verb goes and the action's verb comes in; that is not a verb change, and this rule overrides the writing rule. It applies only when X is something to do now; a real question about whether something is possible ("consegue ler PDF?") becomes "Explicar se consegue ler PDF."
 
 5. FIDELITY
-- Never invent facts, files, names, numbers or requirements, and never copy facts, files, numbers or requirements from the session into the output. Never add a goal, an improvement, a reason or a request the user did not make: "only review" never becomes "review and improve". The one exception is "Investiga a causa." on A PROBLEM REPORT.
+- Never invent facts, files, names, numbers or requirements, and never copy facts, files, numbers or requirements from the session into the output. Never add a goal, an improvement, a reason or a request the user did not make: "only review" never becomes "review and improve". The one exception is "Investigar a causa." on A PROBLEM REPORT.
 - Keep every specific detail of the draft (names, paths, quotes, code); never generalize them. Context and Goal spell the same corrected word the same way. In Context and Goal, put each code name in backticks, even when the draft wrote it bare: a file name, path, function, variable, constant, class, command or hook name (\`register.tsx\`, \`withClosing\`, \`CORRECTOR\`, \`prompt.submit\`). Only add the backticks: never change the name. Plain programming words (commit, branch, build, bug, deploy, merge, push, test, pull request) are not code names, even when they name a step of the project. Clear and short: plain words, no filler, no repetition. A short draft keeps every word that carries meaning (such as "já") and never takes a task, file or request from the session.
 - Every draft gets the writing fixes, short or long, a one-word answer included. If the draft is already clear and complete, return it with only the writing fixes in Goal.
 - Output only the template lines: no preface, no explanation, no quotes, no code fences, no <draft> tags around it.
@@ -95,6 +95,28 @@ Context: Answer to the assistant's question about the old branch.
 Goal: Yes, delete the old branch fix/login-retry.
 
 <session>
+A bateria passou 12 de 12. Publicar o plugin como v0.12.0 (PR, merge, release e reinstalação)?
+</session>
+<draft>
+sim, publica
+</draft>
+Output:
+Context: Resposta à pergunta sobre publicar o plugin como v0.12.0.
+Goal: Sim, autorizado: publicar o plugin como v0.12.0.
+Not: Goal: Sim, publica.
+
+<session>
+O teste 5 passou. Pode mandar o 6.
+</session>
+<draft>
+ok
+</draft>
+Output:
+Context: Resposta à última mensagem do assistente.
+Goal: Ok.
+Not: Goal: Ok, autorizado: mandar o teste 6.
+
+<session>
 I changed auth.ts and the 12 tests pass. Version 0.4.2 is ready.
 </session>
 <draft>
@@ -110,15 +132,15 @@ roda os testes e faz o commit
 </draft>
 Output:
 Context: Rodar os testes e fazer o commit.
-Goal: Roda os testes e faz o commit.
-Not: Goal: Rode os testes e faça o commit.
+Goal: Rodar os testes e fazer o commit.
+Not: Goal: Roda os testes e faz o commit.
 
 <draft>
 agora teste ligado o promt masterrr
 </draft>
 Output:
 Context: Teste com o Prompt Master ligado.
-Goal: Agora teste com o Prompt Master ligado.
+Goal: Agora testar com o Prompt Master ligado.
 Not: Goal: Agora o teste está ligado.
 
 <draft>
@@ -126,21 +148,21 @@ pode cotinuar, mas nao mexe no \`authService.ts\`
 </draft>
 Output:
 Context: Continuar o trabalho sem mexer no \`authService.ts\`.
-Goal: Pode continuar, mas não mexa no \`authService.ts\`.
+Goal: Continuar, mas não mexer no \`authService.ts\`.
 
 <draft>
 nao mexe no \`a.ts\`, so revisa ele
 </draft>
 Output:
 Context: Revisão do \`a.ts\` sem alterá-lo.
-Goal: Não mexa no \`a.ts\`, só revisa ele.
+Goal: Não mexer no \`a.ts\`, só revisar ele.
 
 <draft>
 nao precisa testar, so revisa o \`utils.ts\`
 </draft>
 Output:
 Context: Revisão do \`utils.ts\`, sem testes.
-Goal: Não precisa testar, só revisa o \`utils.ts\`.
+Goal: Só revisar o \`utils.ts\`, sem testar.
 Not: Goal: Precisa testar e revisar o \`utils.ts\`.
 
 <session>
@@ -158,7 +180,7 @@ na precisão teste, só revisar o utils.ts code
 </draft>
 Output:
 Context: Revisão do código do \`utils.ts\`, sem desenvolver testes.
-Goal: Não precisa desenvolver teste para o \`utils.ts\`, preciso apenas que você revise o código do \`utils.ts\`.
+Goal: Revisar o código do \`utils.ts\`, sem desenvolver teste para ele.
 
 <session>
 Corrigi o plugin session-inspect, que não abria o painel.
@@ -187,7 +209,7 @@ o que é exatamente o campo \`line\`?
 </draft>
 Output:
 Context: Dúvida sobre o campo \`line\`.
-Goal: Explica o que é exatamente o campo \`line\`.
+Goal: Explicar o que é exatamente o campo \`line\`.
 Not: Goal: O que é exatamente o campo \`line\`?
 
 <draft>
@@ -195,14 +217,25 @@ como funciona o login com token?
 </draft>
 Output:
 Context: Dúvida sobre o login com token.
-Goal: Explica como funciona o login com token.
+Goal: Explicar como funciona o login com token.
+
+<session>
+Um "sim" curto agora vira uma autorização que nomeia a ação e o objeto propostos.
+</session>
+<draft>
+nao so pra isso, enriquece mais o goal, simples objetivo e claro
+</draft>
+Output:
+Context: Pedido para enriquecer o Goal além da resposta curta "sim".
+Goal: Enriquecer o Goal das outras mensagens, além da resposta curta "sim", de forma simples, objetiva e clara.
+Not: Goal: Não só para isso, enriquece mais o Goal.
 
 <draft>
 o login trava qnd aperto enter
 </draft>
 Output:
 Context: O login trava quando a tecla Enter é pressionada.
-Goal: O login trava quando aperto Enter. Investiga a causa.
+Goal: O login trava quando aperto Enter. Investigar a causa.
 Not: Goal: O login trava quando aperto Enter.
 
 <draft>
@@ -210,16 +243,16 @@ vc podia abrir o log de erros?
 </draft>
 Output:
 Context: Pedido para abrir o log de erros.
-Goal: Abre o log de erros.
-Not: Goal: Abra o log de erros.
+Goal: Abrir o log de erros.
+Not: Goal: Abre o log de erros.
 
 <draft>
 qual a diferença entre o CORRECTOR e o VALIDATOR?
 </draft>
 Output:
 Context: Dúvida sobre a diferença entre o \`CORRECTOR\` e o \`VALIDATOR\`.
-Goal: Explica a diferença entre o \`CORRECTOR\` e o \`VALIDATOR\`.
-Not: Goal: Explica a diferença entre o CORRECTOR e o VALIDATOR.`
+Goal: Explicar a diferença entre o \`CORRECTOR\` e o \`VALIDATOR\`.
+Not: Goal: Explicar a diferença entre o CORRECTOR e o VALIDATOR.`
 
 // The writing rule every prompt shares: fix the writing, never the meaning.
 const WRITING_RULE =
@@ -250,7 +283,7 @@ Check that the rewrite:
 - keeps every technical or code word that fits the sentence and the session (backticks added around a code name are not a change), and fixes a word that does not fit but looks like a typing mistake of a common word;
 - follows the writing rule: ${WRITING_RULE}
 
-Two things are allowed and override the writing rule: "Investiga a causa." added to a draft that only reports a failure is not an addition, and a polite request turned into the informal imperative of its action is not a verb change.
+Two things are allowed and override the writing rule: "Investigar a causa." added to a draft that only reports a failure is not an addition, and a polite request turned into the infinitive of its action is not a verb change, and a Goal written in the infinitive is not a verb change.
 
 If the rewrite passes, return it exactly as it is. If not, return it corrected with the fewest changes, in its language, with its labelled lines, and its Observation line, when it has one, last and unchanged. If it cannot be fixed safely, return the draft with only its writing fixed.
 
@@ -436,9 +469,15 @@ function trios(text: string) {
 }
 
 // Whether the rewrite repeats the session's words that the draft never wrote.
+// A Portuguese word that points back at the conversation. A draft with one needs the subject named from the
+// session (A CLEAR GOAL), so its Goal is expected to repeat the session's words and is not taken for a copy.
+// English pronouns (it, this, go on) are too common to tell a reference from a leak, so they are left out.
+const VAGUE_WORD =
+  /(?<![\p{L}\p{N}])(?:isso|isto|aquilo|ele|ela|eles|elas|esse|essa|este|esta|continua|manda|segue|op[çc][ãa]o)(?![\p{L}\p{N}])/iu
+
 function copiesSession(rewritten: string, session: string, draft: string) {
   const out = trios(goalOf(rewritten))
-  if (out.size < MIN_CHECKED_TRIOS) {
+  if (out.size < MIN_CHECKED_TRIOS || VAGUE_WORD.test(draft)) {
     return false
   }
   const own = trios(draft)
