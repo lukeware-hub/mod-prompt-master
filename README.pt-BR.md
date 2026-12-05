@@ -79,6 +79,7 @@ Depois **abra uma sessão nova** (reinicie o app no Desktop) para o mod carregar
 |----------|----------------|
 | Clica em `✦ Prompt Master` | a reescrita liga ou desliga só nesta sessão; toda sessão nova, inclusive a primeira, começa desligada |
 | `/prompt-master` | o mesmo liga e desliga do botão |
+| Começa um prompt com `raw:` | ele é enviado como foi digitado, sem o prefixo e sem chamar o modelo, mesmo com a reescrita ligada |
 | Envia um prompt com a reescrita ligada | a linha de estado mostra `✦ Prompt Master: rewriting…` e o assistente recebe a versão com Context, Goal e Observation |
 | Envia uma reescrita que precisa de uma segunda olhada | a linha de estado mostra `✦ Prompt Master: checking…` |
 | Envia um prompt e a reescrita é descartada | um aviso diz o motivo; uma chamada rápida corrige só a ortografia e `✦ Prompt Master: fixing spelling…` aparece enquanto ela roda |
@@ -111,6 +112,9 @@ Depois **abra uma sessão nova** (reinicie o app no Desktop) para o mod carregar
   suposições; faça o mínimo, mexa só no necessário e defina como verificar o resultado." Perguntas, explicações,
   relatos de problema, "roda os testes" e respostas curtas não ganham. A detecção é feita no código, sem chamada a
   mais.
+- Um rascunho que pede duas ou mais ações separadas recebe essas ações como passos numerados, na sua ordem, sem
+  acrescentar, juntar nem reordenar nenhuma. O material colado (logs, stack traces, código, saída de comandos) é
+  copiado sem mudanças num bloco de código depois do pedido, e as linhas dentro dele nunca viram rótulos.
 - Nomes de código ganham crases mesmo quando você os digita sem (`withClosing`, `register.tsx`, `CORRECTOR`);
   palavras comuns de programação (commit, branch, build, deploy, merge, push, bug, test) e texto entre aspas ficam
   como digitados.

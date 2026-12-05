@@ -78,6 +78,7 @@ you should see `mod-prompt-master@mod-prompt-master`, status enabled. The `✦ P
 |--------|--------------|
 | Click `✦ Prompt Master` | rewriting turns on or off for this session; every new session, the first one included, starts off |
 | `/prompt-master` | the same toggle as the button |
+| Start a prompt with `raw:` | it is sent as typed, without the prefix, with no model call, even while rewriting is on |
 | Send a prompt with rewriting on | the status line shows `✦ Prompt Master: rewriting…`, then the assistant gets the Context, Goal and Observation version |
 | Send a rewrite that needs a second look | the status line shows `✦ Prompt Master: checking…` |
 | Send a prompt and the rewrite is dropped | a toast says why; a quick call fixes only the spelling and `✦ Prompt Master: fixing spelling…` shows while it runs |
@@ -108,6 +109,9 @@ you should see `mod-prompt-master@mod-prompt-master`, status enabled. The `✦ P
   Karpathy's coding guidelines in one sentence after the Observation, in Portuguese: "Antes de codar, diga suas
   suposições; faça o mínimo, mexa só no necessário e defina como verificar o resultado." Questions, explanations,
   problem reports, "roda os testes" and short answers do not. Detected in code, so it costs no extra call.
+- A draft that asks for two or more separate actions gets them as numbered steps, in your order, never adding,
+  merging or reordering any. Pasted material (logs, stack traces, code, command output) is copied verbatim into a
+  fenced code block after the request, and lines inside it are never relabeled.
 - Code names get backticks even when you typed them bare (`withClosing`, `register.tsx`, `CORRECTOR`); plain
   programming words (commit, branch, build, deploy, merge, push, bug, test) and quoted text stay as typed.
 - Programming words written in English (commit, branch, deploy, bug and so on) are only spell-fixed, never
