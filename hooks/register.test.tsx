@@ -902,9 +902,9 @@ test('Goal is never a question: a question draft becomes the action that answers
 
   expect(systems[0]).toContain('GOAL IS NEVER A QUESTION: it is always a statement of what the assistant has to do')
   expect(systems[0]).toContain('the sentence never ends with a question mark')
-  expect(systems[0]).toContain('Goal: Explica o que é exatamente o campo `line`.')
+  expect(systems[0]).toContain('Goal: Explicar o que é exatamente o campo `line`.')
   expect(systems[0]).toContain('Not: Goal: O que é exatamente o campo `line`?')
-  expect(systems[0]).toContain('Goal: Explica como funciona o login com token.')
+  expect(systems[0]).toContain('Goal: Explicar como funciona o login com token.')
 })
 
 test('the last check rewrites a Goal that is a question as an action', async ($, on) => {
@@ -944,7 +944,7 @@ test('an informal imperative is kept as typed and only a negative one changes fo
     expect(system).toContain('roda is not execute')
     expect(system).toContain('não mexe becomes não mexa')
   }
-  expect(systems[0]).toContain('só revisa o `utils.ts`')
+  expect(systems[0]).toContain('Só revisar o `utils.ts`, sem testar.')
 })
 
 test('a word that fits both as a technical word and as a common word is kept as typed', async ($, on) => {
@@ -963,8 +963,8 @@ test('the user keeps their own verbs, with an example of an informal imperative 
   await $.prompt.submit(PROMPT)
 
   expect(systems[0]).toContain("Keep the user's own verbs and their form")
-  expect(systems[0]).toContain('Goal: Roda os testes e faz o commit.')
-  expect(systems[0]).toContain('Not: Goal: Rode os testes e faça o commit.')
+  expect(systems[0]).toContain('Goal: Rodar os testes e fazer o commit.')
+  expect(systems[0]).toContain('Not: Goal: Roda os testes e faz o commit.')
   expect(systems[0]).toContain('an informal imperative is not a mistake')
 })
 
@@ -1012,7 +1012,7 @@ test('a negative imperative always takes the other form and a statement is not o
   expect(systems[0]).toContain('não mexe becomes não mexa, não apaga becomes não apague')
   expect(systems[0]).toContain('even when the other verbs of the sentence stay informal')
   expect(systems[0]).toContain('"não precisa" or "não pode" is not an imperative and stays')
-  expect(systems[0]).toContain('Não mexa no `a.ts`, só revisa ele.')
+  expect(systems[0]).toContain('Não mexer no `a.ts`, só revisar ele.')
 })
 
 test('a prompt sent from the desktop app (SDK origin on an app surface) is rewritten', async ($, on) => {
@@ -1397,7 +1397,7 @@ test('a draft that orders something stays an order: the rewrite is told so, with
   const { systems } = engine(on)
   await $.prompt.submit(PROMPT)
   expect(systems[0]).toContain('An order stays an order')
-  expect(systems[0]).toContain('Goal: Agora teste com o Prompt Master ligado.')
+  expect(systems[0]).toContain('Goal: Agora testar com o Prompt Master ligado.')
 })
 
 test('in Portuguese the model is told to leave out the Observation line, which the code adds', async ($, on) => {
@@ -1418,7 +1418,7 @@ test('code names the draft wrote bare are put in backticks, with an example', as
   const { systems } = engine(on)
   await $.prompt.submit(PROMPT)
   expect(systems[0]).toContain('put each code name in backticks')
-  expect(systems[0]).toContain('Goal: Explica a diferença entre o `CORRECTOR` e o `VALIDATOR`.')
+  expect(systems[0]).toContain('Goal: Explicar a diferença entre o `CORRECTOR` e o `VALIDATOR`.')
 })
 
 test('the last check does not count backticks added around a code name as a change', async ($, on) => {
@@ -1439,7 +1439,7 @@ test('a draft that only reports a failure keeps the report and gains only "Inves
   const { systems } = engine(on)
   await $.prompt.submit(PROMPT)
   expect(systems[0]).toContain('A PROBLEM REPORT')
-  expect(systems[0]).toContain('Goal: O login trava quando aperto Enter. Investiga a causa.')
+  expect(systems[0]).toContain('Goal: O login trava quando aperto Enter. Investigar a causa.')
   expect(systems[0]).toContain('a statement that reports no failure gains nothing')
 })
 
@@ -1447,8 +1447,8 @@ test('a polite request becomes the informal imperative of its action', async ($,
   const { systems } = engine(on)
   await $.prompt.submit(PROMPT)
   expect(systems[0]).toContain('A POLITE REQUEST')
-  expect(systems[0]).toContain('Goal: Abre o log de erros.')
-  expect(systems[0]).toContain('Not: Goal: Abra o log de erros.')
+  expect(systems[0]).toContain('Goal: Abrir o log de erros.')
+  expect(systems[0]).toContain('Not: Goal: Abre o log de erros.')
 })
 
 test('a short answer says it answers the last message, a question only when it asked one; Context and Goal spell a word alike', async ($, on) => {
@@ -1462,8 +1462,8 @@ test('the last check accepts "Investiga a causa." on a report and the imperative
   const { systems } = engine(on, 'Goal: x y z w v u t s r q p o n m l k j i h g f e d c b a', {}, [], false, '', 'Goal: fix it.')
   await $.prompt.submit({ ...PROMPT, text: 'fix it' })
   const check = systems.find(s => s.startsWith('You check the rewrite')) ?? ''
-  expect(check).toContain('"Investiga a causa." added to a draft that only reports a failure is not an addition')
-  expect(check).toContain('a polite request turned into the informal imperative of its action is not a verb change')
+  expect(check).toContain('"Investigar a causa." added to a draft that only reports a failure is not an addition')
+  expect(check).toContain('a polite request turned into the infinitive of its action is not a verb change')
 })
 
 test('a preface the model writes before the Context line is dropped', async ($, on) => {
@@ -1519,4 +1519,61 @@ test('a code request in another language keeps the template without the Portugue
   const { sent } = engine(on, 'Context: Bug.\nGoal: Fix the login bug.', { language: 'en' })
   await $.prompt.submit(PROMPT)
   expect(sent[0]).not.toContain(KARPATHY)
+})
+
+test('a yes to a proposed action names that action and its object, as an authorization', async ($, on) => {
+  const { systems } = engine(on)
+  await $.prompt.submit(PROMPT)
+  expect(systems[0]).toContain('A yes names what is authorized')
+  expect(systems[0]).toContain('Goal: Sim, autorizado: publicar o plugin como v0.12.0.')
+  expect(systems[0]).toContain('Not: Goal: Sim, publica.')
+})
+
+test('every Goal names the action and its object, a vague word replaced by the subject it points to', async ($, on) => {
+  const { systems } = engine(on)
+  await $.prompt.submit(PROMPT)
+  expect(systems[0]).toContain('A CLEAR GOAL says the action, its object and, when the draft gives them, where and how')
+  expect(systems[0]).toContain('Goal: Enriquecer o Goal das outras mensagens, além da resposta curta "sim", de forma simples, objetiva e clara.')
+  expect(systems[0]).toContain('Not: Goal: Não só para isso, enriquece mais o Goal.')
+})
+
+test('a vague draft whose Goal names the subject from the session is kept, not dropped as a copy', async ($, on) => {
+  const session = [said('assistant', 'O assunto é a regra do Goal claro, que troca palavras vagas pelo assunto da conversa.')]
+  const goal = 'Context: Pedido para aplicar a regra no outro mod.\nGoal: Faz a regra do Goal claro, que troca palavras vagas pelo assunto da conversa, no outro mod também.'
+  const { sent } = engine(on, goal, {}, session)
+  await $.prompt.submit({ ...PROMPT, text: 'faz isso no outro mod tambem' })
+  expect(sent[0]).toContain('Goal: Faz a regra do Goal claro')
+})
+
+test('every Goal is checked against "O objetivo agora é…" without that sentence being written', async ($, on) => {
+  const { systems } = engine(on)
+  await $.prompt.submit(PROMPT)
+  expect(systems[0]).toContain('THE GOAL TEST: every Goal must complete the sentence "O objetivo agora é…"')
+  expect(systems[0]).toContain('never write that sentence itself')
+})
+
+test('a draft that picks an option is not dropped when its Goal names that option from the session', async ($, on) => {
+  const session = [said('assistant', 'Opção A: usar como teste interno, o modelo só escreve um Goal que completaria a frase sem escrever a frase.')]
+  const goal = 'Context: Escolha da opção A.\nGoal: Faz a opção A: usar como teste interno, o modelo só escreve um Goal que completaria a frase.'
+  const { sent } = engine(on, goal, {}, session)
+  await $.prompt.submit({ ...PROMPT, text: 'faz a opcao a' })
+  expect(sent[0]).toContain('Goal: Faz a opção A: usar como teste interno')
+})
+
+test('every Goal starts with the action verb in the infinitive, the same verb the user chose', async ($, on) => {
+  const { systems } = engine(on)
+  await $.prompt.submit(PROMPT)
+  expect(systems[0]).toContain('GOAL IN THE INFINITIVE')
+  expect(systems[0]).toContain('Goal: Rodar os testes e fazer o commit.')
+  expect(systems[0]).toContain('Not: Goal: Roda os testes e faz o commit.')
+  expect(systems[0]).toContain('Goal: O login trava quando aperto Enter. Investigar a causa.')
+  const check = systems.find(s => s.startsWith('You check the rewrite')) ?? ''
+  expect(check === '' || check.includes('a Goal written in the infinitive is not a verb change')).toBe(true)
+})
+
+test('an ok to an instruction for the user is not turned into an authorization', async ($, on) => {
+  const { systems } = engine(on)
+  await $.prompt.submit(PROMPT)
+  expect(systems[0]).toContain('only when the session asked whether the assistant may do something')
+  expect(systems[0]).toContain('Not: Goal: Ok, autorizado: mandar o teste 6.')
 })

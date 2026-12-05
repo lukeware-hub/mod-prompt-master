@@ -99,10 +99,10 @@ Depois **abra uma sessão nova** (reinicie o app no Desktop) para o mod carregar
   Goal de uma ou duas frases. Quando o sentido não pode ser definido com segurança, as suas palavras são mantidas e
   só a escrita é corrigida.
 - Uma ordem continua ordem (`agora teste ligado` nunca vira "o teste está ligado"), e uma afirmação continua afirmação.
-- Uma pergunta vira a ação que a responde (`como funciona o login?` vira `Explica como funciona o login.`), e um
-  pedido educado vira a própria ação (`vc pode rodar os testes?` vira `Roda os testes.`). Uma pergunta real sobre o
-  que é possível (`consegue ler PDF?`) vira `Explica se consegue ler PDF.`
-- Um rascunho que só relata uma falha mantém o relato e ganha uma frase, `Investiga a causa.`: a única ação que o
+- Uma pergunta vira a ação que a responde (`como funciona o login?` vira `Explicar como funciona o login.`), e um
+  pedido educado vira a própria ação (`vc pode rodar os testes?` vira `Rodar os testes.`). Uma pergunta real sobre o
+  que é possível (`consegue ler PDF?`) vira `Explicar se consegue ler PDF.`
+- Um rascunho que só relata uma falha mantém o relato e ganha uma frase, `Investigar a causa.`: a única ação que o
   mod acrescenta. Um rascunho que já pede algo, uma pergunta ou uma afirmação que não relata falha não ganham nada.
 - Uma pergunta de status (`funcionou?`) vira "verificar se…", e só nomeia o assunto da última resposta quando ela o
   tem; nunca adivinha um último pedido.
@@ -122,8 +122,11 @@ Depois **abra uma sessão nova** (reinicie o app no Desktop) para o mod carregar
   `Contexto` / `Objetivo` / `Observação`, e também espanhol, francês, alemão e italiano; outro idioma, ou nenhum,
   mantém `Context` / `Goal` / `Observation`. A frase da Observação é sempre a mesma ("Na dúvida, leia o código; se
   continuar, pergunte em múltipla escolha com a opção recomendada e o motivo."); em outro idioma o modelo a escreve
-  com o mesmo sentido. Um imperativo informal que você digitou (`roda`, `faz`,
-  `adiciona`) é mantido como digitado; só o negativo muda de forma (`não mexe` vira `não mexa`).
+  com o mesmo sentido. O Objetivo sempre começa com o seu próprio verbo no infinitivo, para completar "O objetivo agora é…" (`roda`
+  vira `Rodar`, `não mexe` vira `Não mexer`); respostas curtas ficam como digitadas.
+- Objetivo claro: palavras vagas (`isso`, `ele`, `continua`, `opção 2`) viram o assunto a que se referem na última
+  resposta, sem acrescentar tarefas. Um sim a algo que o assistente perguntou se podia fazer nomeia o que foi
+  autorizado (`sim, publica` vira `Sim, autorizado: publicar o plugin como v0.12.0.`); um ok a uma instrução fica `Ok.`.
 - Quando o idioma em `/config` é português (`pt`, `pt-BR`, `Portuguese`, `português`, `Brazilian Portuguese`), o mod
   sempre escreve ele mesmo a linha da Observation, inclusive na correção só de ortografia. Outros idiomas dependem do
   modelo.
