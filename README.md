@@ -76,7 +76,7 @@ you should see `mod-prompt-master@mod-prompt-master`, status enabled. The `✦ P
 
 | you do | what happens |
 |--------|--------------|
-| Click `✦ Prompt Master` | rewriting turns on or off; the choice is saved for new sessions |
+| Click `✦ Prompt Master` | rewriting turns on or off for this session; every new session, the first one included, starts off |
 | `/prompt-master` | the same toggle as the button |
 | Send a prompt with rewriting on | the status line shows `✦ Prompt Master: rewriting…`, then the assistant gets the Context, Goal and Observation version |
 | Send a rewrite that needs a second look | the status line shows `✦ Prompt Master: checking…` |

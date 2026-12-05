@@ -77,7 +77,7 @@ Depois **abra uma sessão nova** (reinicie o app no Desktop) para o mod carregar
 
 | você faz | o que acontece |
 |----------|----------------|
-| Clica em `✦ Prompt Master` | a reescrita liga ou desliga; a escolha fica salva para as próximas sessões |
+| Clica em `✦ Prompt Master` | a reescrita liga ou desliga só nesta sessão; toda sessão nova, inclusive a primeira, começa desligada |
 | `/prompt-master` | o mesmo liga e desliga do botão |
 | Envia um prompt com a reescrita ligada | a linha de estado mostra `✦ Prompt Master: rewriting…` e o assistente recebe a versão com Context, Goal e Observation |
 | Envia uma reescrita que precisa de uma segunda olhada | a linha de estado mostra `✦ Prompt Master: checking…` |

@@ -27,6 +27,15 @@ const run = (command: string, args: string) =>
 
 const USAGE = { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 }
 
+// Rewriting starts off; most tests start with it on, as a press of the toggle would leave it.
+// Only a value never written is seeded: a press is written to the kit's own state, which redraws the footer.
+function rewriting(on: On, isOn: boolean) {
+  on('state.get', async (_, e, next) => {
+    const read = await next(e)
+    return e.key === 'isOn' && read.value?.version === 0 ? { value: { value: isOn, version: 0 } } : read
+  })
+}
+
 // Stands for the engine: records what reached it and what the model was asked.
 // `reply` answers the rewrite (a failure result in place of text), `corrected` the spelling fix ('' fails it),
 // `isCut` makes the rewrite use its whole token cap, and `checked` answers the last check (the rewrite itself when left out, '' fails it).
@@ -38,6 +47,7 @@ function engine(
   isCut = false,
   corrected = '',
   checked?: string,
+  isOn = true,
 ) {
   const sent: string[] = []
   const asked: string[] = []
@@ -45,6 +55,7 @@ function engine(
   const ran: string[] = []
   const limits: { maxTokens?: number; timeoutMs?: number }[] = []
   const calls: { model?: string; effort?: string }[] = []
+  rewriting(on, isOn)
   on('settings.read', () => ({ value: settings }))
   on('command.list', () => ({ value: COMMANDS }))
   on('session.messages', () => ({ value: messages }))
@@ -219,25 +230,35 @@ test('a rewrite that timed out is not asked again and the draft is sent as typed
   expect(sent).toEqual([TYPO.text])
 })
 
-test('turning it off is stored for the next session', async ($, on) => {
-  const stored: unknown[] = []
-  on('store.set', (_, e) => (stored.push(e.value), { value: undefined }))
-  engine(on)
-
-  await $.command.run({ command: 'prompt-master', args: '' } as Args<'command.run'>)
-
-  expect(stored).toEqual([false])
-})
-
-test('a stored off keeps prompts as typed', async ($, on) => {
-  mock.store(on, { isOn: false })
-  const { sent, asked } = engine(on)
+test('a new session starts with rewriting off, even when on was stored before', async ($, on) => {
+  mock.store(on, { isOn: true })
+  const { sent, asked } = engine(on, undefined, {}, [], false, '', undefined, false)
 
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
   await $.prompt.submit(PROMPT)
 
   expect(sent).toEqual([PROMPT.text])
   expect(asked).toEqual([])
+})
+
+test('the footer shows off in a new session', async ($, on) => {
+  engine(on, undefined, {}, [], false, '', undefined, false)
+  const ui = await $.ui.mount({ ...FOOTER, surface: 'terminal' })
+
+  expect((await ui.find({ type: 'Button', key: 'prompt-master-toggle' }))?.props.label).toBe('✦ Prompt Master: off')
+  await ui.unmount()
+})
+
+test('turning it on is not stored for the next session', async ($, on) => {
+  const stored: unknown[] = []
+  on('store.set', (_, e) => (stored.push(e.value), { value: undefined }))
+  on('ui.toast', () => ({ value: undefined }))
+  engine(on, undefined, {}, [], false, '', undefined, false)
+
+  const result = await $.command.run({ command: 'prompt-master', args: '' } as Args<'command.run'>)
+
+  expect(result.text).toBe('Prompt Master: on')
+  expect(stored).toEqual([])
 })
 
 test('the footer keeps what is drawn beneath and adds the toggle', async ($, on) => {
@@ -416,8 +437,7 @@ test('a built-in command keeps its arguments as typed', async ($, on) => {
 })
 
 test('a skill command keeps its arguments when the plugin is off', async ($, on) => {
-  mock.store(on, { isOn: false })
-  const { ran, asked } = engine(on)
+  const { ran, asked } = engine(on, undefined, {}, [], false, '', undefined, false)
 
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
   await $.command.run(run('impeccable', SKILL_ARGS))
@@ -676,18 +696,6 @@ test('a tag written with a space inside is also kept from closing the draft', as
   await $.prompt.submit({ ...PROMPT, text: 'explain < /draft> please' })
 
   expect(asked[0]).toBe('<draft>\nexplain <\u200b /draft> please\n</draft>')
-})
-
-test('a session that cannot read the saved choice still starts with rewriting on', async ($, on) => {
-  on('store.get', () => {
-    throw new Error('unreadable')
-  })
-  const { sent } = engine(on)
-
-  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
-  await $.prompt.submit(PROMPT)
-
-  expect(sent).toEqual([`${PLAIN}\n\nGoal: fix the login bug in auth.ts.`])
 })
 
 test('a one-line rewrite about multiple choice is checked whole and still dropped when it copies the session', async ($, on) => {
@@ -1139,8 +1147,7 @@ test("another plugin's subagent is started as it asked, markers and all", OTHER_
 })
 
 test('a luke-voice subagent gets the speech as spoken, without markers, when rewriting is off', LUKE_VOICE, async ($, on) => {
-  mock.store(on, { isOn: false })
-  const { asked } = engine(on)
+  const { asked } = engine(on, undefined, {}, [], false, '', undefined, false)
   const spawned = spawns(on)
 
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
@@ -1203,8 +1210,7 @@ test("another plugin's note is added as it asked", OTHER_MOD, async ($, on) => {
 })
 
 test('a luke-voice note keeps the speech as spoken, without markers, when rewriting is off', LUKE_VOICE, async ($, on) => {
-  mock.store(on, { isOn: false })
-  const { asked } = engine(on)
+  const { asked } = engine(on, undefined, {}, [], false, '', undefined, false)
   const session = mock.session(on)
 
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
@@ -1225,8 +1231,7 @@ test('a luke-voice prompt has only the marked speech rewritten, its own lines ke
 })
 
 test('a luke-voice prompt keeps the speech as spoken, without markers, when rewriting is off', async ($, on) => {
-  mock.store(on, { isOn: false })
-  const { sent, asked } = engine(on)
+  const { sent, asked } = engine(on, undefined, {}, [], false, '', undefined, false)
 
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
   await $.prompt.submit({ ...PROMPT, text: FRAMED, origin: { kind: 'plugin', name: 'luke-voice' } })
