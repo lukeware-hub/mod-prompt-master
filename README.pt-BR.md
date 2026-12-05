@@ -6,7 +6,7 @@ Um mod do Claude Code que reescreve cada prompt que você envia num prompt mais 
 completo, usando o modelo Sonnet com esforço médio, antes de o assistente ler.
 
 Ele coloca a sua própria interface dentro do Claude: um **botão `✦ Prompt Master`** no rodapé do prompt (terminal) ou
-numa barra de modos acima da caixa do prompt (Claude Desktop) que liga e desliga a reescrita, e uma linha de estado
+no rodapé do prompt, ao lado do seletor de modelo (terminal e Claude Desktop), que liga e desliga a reescrita, e uma linha de estado
 enquanto ele trabalha.
 
 ## Sumário
@@ -98,12 +98,26 @@ Depois **abra uma sessão nova** (reinicie o app no Desktop) para o mod carregar
   escrito de forma simples, sem acrescentar objetivos que você não pediu. Um rascunho de uma ou duas frases recebe um
   Goal de uma ou duas frases. Quando o sentido não pode ser definido com segurança, as suas palavras são mantidas e
   só a escrita é corrigida.
+- Uma ordem continua ordem (`agora teste ligado` nunca vira "o teste está ligado"), e uma afirmação continua afirmação.
+- Uma pergunta vira a ação que a responde (`como funciona o login?` vira `Explica como funciona o login.`), e um
+  pedido educado vira a própria ação (`vc pode rodar os testes?` vira `Roda os testes.`). Uma pergunta real sobre o
+  que é possível (`consegue ler PDF?`) vira `Explica se consegue ler PDF.`
+- Um rascunho que só relata uma falha mantém o relato e ganha uma frase, `Investiga a causa.`: a única ação que o
+  mod acrescenta. Um rascunho que já pede algo, uma pergunta ou uma afirmação que não relata falha não ganham nada.
+- Uma pergunta de status (`funcionou?`) vira "verificar se…", e só nomeia o assunto da última resposta quando ela o
+  tem; nunca adivinha um último pedido.
+- Nomes de código ganham crases mesmo quando você os digita sem (`withClosing`, `register.tsx`, `CORRECTOR`);
+  palavras comuns de programação (commit, branch, build, deploy, merge, push, bug, test) e texto entre aspas ficam
+  como digitados.
 - Palavras de programação escritas em inglês (commit, branch, deploy, bug e assim por diante) só têm a ortografia
   corrigida, nunca são traduzidas. Palavras técnicas de software são mantidas quando cabem na frase ou na última
   resposta; uma que parece erro de digitação ou de ditado de uma palavra comum (`jar pode fazer` no lugar de `Já pode
   fazer`) é lida pelo contexto e corrigida.
-- Os rótulos `Context`, `Goal` e `Observation` ficam sempre em inglês. A frase da Observation é sempre a mesma; em
-  outro idioma o modelo a escreve com o mesmo sentido. Um imperativo informal que você digitou (`roda`, `faz`,
+- As três linhas ficam separadas por uma linha em branco, e os rótulos seguem o idioma do `/config`: em português
+  `Contexto` / `Objetivo` / `Observação`, e também espanhol, francês, alemão e italiano; outro idioma, ou nenhum,
+  mantém `Context` / `Goal` / `Observation`. A frase da Observação é sempre a mesma ("Na dúvida, leia o código; se
+  continuar, pergunte em múltipla escolha com a opção recomendada e o motivo."); em outro idioma o modelo a escreve
+  com o mesmo sentido. Um imperativo informal que você digitou (`roda`, `faz`,
   `adiciona`) é mantido como digitado; só o negativo muda de forma (`não mexe` vira `não mexa`).
 - Quando o idioma em `/config` é português (`pt`, `pt-BR`, `Portuguese`, `português`, `Brazilian Portuguese`), o mod
   sempre escreve ele mesmo a linha da Observation, inclusive na correção só de ortografia. Outros idiomas dependem do
@@ -133,11 +147,8 @@ Depois **abra uma sessão nova** (reinicie o app no Desktop) para o mod carregar
 ## Onde fica o botão
 
 - **Terminal:** o botão `✦ Prompt Master` fica no rodapé do prompt, à direita, ao lado do modelo.
-- **Claude Code Desktop:** uma barra de modos acima da caixa do prompt reúne, lado a lado, os botões de Bug Fix,
-  Prompt Master, Image Inspect e luke-voice, cada um só quando aquele mod está instalado. Apertar o botão de outro mod
-  roda o comando próprio dele (`/bug-fix-mode`, `/image-inspect`, `/luke-voice`), e o ligado ou desligado é lido
-  daquele mod. As linhas próprias desses mods acima do prompt ficam escondidas ali, e o Prompt Master não aparece no
-  rodapé do Desktop.
+- **Claude Code Desktop:** o mesmo botão, no rodapé ao lado do seletor de modelo (por exemplo `Opus 5.5 Baixo`).
+  O balão da mensagem mostra o prompt reescrito, o texto que o Claude recebeu.
 
 ## Atualizar e desinstalar
 

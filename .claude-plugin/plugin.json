@@ -1,7 +1,7 @@
 {
   "name": "mod-prompt-master",
-  "version": "0.10.0",
-  "description": "Rewrites each prompt into a clearer, structured one before sending; toggle button above the prompt.",
+  "version": "0.11.0",
+  "description": "Rewrites each prompt into a clearer, structured one before sending; toggle beside the model picker.",
   "author": {
     "name": "lukeware-hub"
   },

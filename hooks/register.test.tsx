@@ -77,7 +77,7 @@ test('a short draft is rewritten from inside draft tags', async ($, on) => {
 
   await $.prompt.submit(PROMPT)
 
-  expect(sent).toEqual([`${PLAIN}\nGoal: fix the login bug in auth.ts.`])
+  expect(sent).toEqual([`${PLAIN}\n\nGoal: fix the login bug in auth.ts.`])
   expect(asked[0]).toContain('<draft>\nfix the login bug in auth.ts\n</draft>')
 })
 
@@ -95,7 +95,7 @@ test('a one-word draft is rewritten', async ($, on) => {
   await $.prompt.submit({ ...PROMPT, text: 'ok' })
 
   expect(asked).toHaveLength(1)
-  expect(sent).toEqual([`${PLAIN}\nGoal: Ok.`])
+  expect(sent).toEqual([`${PLAIN}\n\nGoal: Ok.`])
 })
 
 test('a draft of only spaces is sent as typed without asking the model', async ($, on) => {
@@ -114,7 +114,7 @@ test('a long draft is rewritten with a token cap and time limit that grow with i
   await $.prompt.submit(PROMPT)
   await $.prompt.submit({ ...PROMPT, text: long })
 
-  expect(sent).toEqual([`${PLAIN}\nGoal: fix the login bug in auth.ts.`, `${PLAIN}\nGoal: fix the login bug in auth.ts.`])
+  expect(sent).toEqual([`${PLAIN}\n\nGoal: fix the login bug in auth.ts.`, `${PLAIN}\n\nGoal: fix the login bug in auth.ts.`])
   expect(limits[0]).toEqual({ maxTokens: 4028, timeoutMs: 30280 })
   expect(limits[1]).toEqual({ maxTokens: 24000, timeoutMs: 230000 })
 })
@@ -138,8 +138,11 @@ test('a rewrite cut short at its token cap sends the draft as typed when the spe
 const TYPO = { ...PROMPT, text: 'pode cotinuar, mas nao mexe no `authService.ts`' }
 const FIXED = 'Pode continuar, mas não mexa no `authService.ts`.'
 // What Context says when the text came without a Context line (the spelling fix or a reply with no labels).
+// The template as the mod sends it: a blank line before Goal and Observation.
+const spaced = (text: string) => text.replace(/\nGoal:/, '\n\nGoal:').replace(/\nObservation:/, '\n\nObservation:')
+
 const PLAIN = "Context: The user's own text with its writing fixed."
-const PLAIN_PT = 'Context: Texto do usuário com a escrita corrigida.'
+const PLAIN_PT = 'Contexto: Texto do usuário com a escrita corrigida.'
 
 test('every rewrite is told to fix spelling, accents, grammar and punctuation, short drafts included', async ($, on) => {
   const { systems } = engine(on)
@@ -184,7 +187,7 @@ test('a rewrite cut short still sends the draft with its spelling fixed', async 
 
   await $.prompt.submit(TYPO)
 
-  expect(sent).toEqual([`${PLAIN}\nGoal: ${FIXED}`])
+  expect(sent).toEqual([`${PLAIN}\n\nGoal: ${FIXED}`])
   expect(systems[1]).toStartWith('You fix the writing')
   expect(asked[1]).toBe(`<draft>\n${TYPO.text}\n</draft>`)
 })
@@ -194,7 +197,7 @@ test('a rewrite that repeats the conversation still sends the draft with its spe
 
   await $.prompt.submit(TYPO)
 
-  expect(sent).toEqual([`${PLAIN}\nGoal: ${FIXED}`])
+  expect(sent).toEqual([`${PLAIN}\n\nGoal: ${FIXED}`])
 })
 
 test('a rewrite refused by the API still sends the draft with its spelling fixed', async ($, on) => {
@@ -203,7 +206,7 @@ test('a rewrite refused by the API still sends the draft with its spelling fixed
 
   await $.prompt.submit(TYPO)
 
-  expect(sent).toEqual([`${PLAIN}\nGoal: ${FIXED}`])
+  expect(sent).toEqual([`${PLAIN}\n\nGoal: ${FIXED}`])
 })
 
 test('a rewrite that timed out is not asked again and the draft is sent as typed', async ($, on) => {
@@ -252,136 +255,6 @@ test('the footer keeps what is drawn beneath and adds the toggle', async ($, on)
 
 const BAND = { plugin: 'mod-prompt-master', component: 'AbovePrompt', props: { hasSurvey: false, isCollapsed: false } } as const
 
-test('on the desktop the toggle leaves the footer and has a row above the prompt', async ($, on) => {
-  on('ui.render', ($, e) => {
-    const { Box, Button } = $.ui.resolve(e)
-    return (
-      <Box>
-        <Button key="bug" label="Bug Fix: off" onPress={() => {}} />
-      </Box>
-    )
-  })
-
-  on('command.list', () => ({ value: [] }))
-
-  const footer = await $.ui.mount({ ...FOOTER, surface: 'desktop' })
-  expect((await footer.findAll({ type: 'Button' })).map(item => item.key)).toEqual(['bug'])
-  await footer.unmount()
-
-  const band = await $.ui.mount({ ...BAND, surface: 'desktop' } as any)
-  expect(await band.find({ type: 'Button', key: 'prompt-master-toggle' })).toBeDefined()
-  await band.unmount()
-})
-
-test('the row above the prompt stays away from the terminal and from a survey', async ($, on) => {
-  on('ui.render', ($, e) => {
-    const { Box } = $.ui.resolve(e)
-    return <Box />
-  })
-
-  const survey = await $.ui.mount({ ...BAND, props: { hasSurvey: true, isCollapsed: false }, surface: 'desktop' } as any)
-  expect(await survey.find({ type: 'Button', key: 'prompt-master-toggle' })).toBeUndefined()
-  await survey.unmount()
-
-  const terminal = await $.ui.mount({ ...BAND, surface: 'terminal' } as any)
-  expect(await terminal.find({ type: 'Button', key: 'prompt-master-toggle' })).toBeUndefined()
-  await terminal.unmount()
-})
-
-test('the toggle in the row above the prompt turns rewriting off and on', async ($, on) => {
-  on('ui.render', ($, e) => {
-    const { Box } = $.ui.resolve(e)
-    return <Box />
-  })
-  on('store.set', () => ({ value: undefined }))
-  engine(on)
-
-  const band = await $.ui.mount({ ...BAND, surface: 'desktop' } as any)
-  const label = async () => (await band.find({ type: 'Button', key: 'prompt-master-toggle' }))?.props.label
-
-  expect(await label()).toBe('✦ Prompt Master: on')
-  await band.press({ key: 'prompt-master-toggle' })
-  expect(await label()).toBe('✦ Prompt Master: off')
-  await band.unmount()
-})
-
-const MODE_COMMANDS = ['bug-fix-mode', 'image-inspect', 'luke-voice'].map(name => ({ name, description: '', source: 'plugin' as const }))
-
-test('the bar above the prompt shows every installed mode side by side, Prompt Master second', async ($, on) => {
-  on('ui.render', ($, e) => {
-    const { Box } = $.ui.resolve(e)
-    return <Box />
-  })
-  on('command.list', () => ({ value: MODE_COMMANDS }))
-
-  const band = await $.ui.mount({ ...BAND, surface: 'desktop' } as any)
-  expect((await band.findAll({ type: 'Button' })).map(item => item.props.label)).toEqual([
-    '🐞 Bug Fix: off',
-    '✦ Prompt Master: on',
-    '🔍 Image Inspect: off',
-    '✦ luke-voice: off',
-  ])
-  await band.unmount()
-})
-
-test("the bar shows another mode as on when that mod keeps isOn true", async ($, on) => {
-  on('ui.render', ($, e) => {
-    const { Box } = $.ui.resolve(e)
-    return <Box />
-  })
-  on('command.list', () => ({ value: MODE_COMMANDS }))
-  on('state.get', (_$, e: any, next: any) => (e.plugin === 'bug-fix-mode' ? { value: { value: true, version: 1 } } : next(e)))
-
-  const band = await $.ui.mount({ ...BAND, surface: 'desktop' } as any)
-  expect((await band.find({ type: 'Button', key: 'prompt-master-bar-bug-fix' }))?.props.label).toBe('🐞 Bug Fix: on')
-  await band.unmount()
-})
-
-test('a mode that is not installed is left out of the bar', async ($, on) => {
-  on('ui.render', ($, e) => {
-    const { Box } = $.ui.resolve(e)
-    return <Box />
-  })
-  on('command.list', () => ({ value: MODE_COMMANDS.slice(1, 2) }))
-
-  const band = await $.ui.mount({ ...BAND, surface: 'desktop' } as any)
-  expect((await band.findAll({ type: 'Button' })).map(item => item.key)).toEqual(['prompt-master-toggle', 'prompt-master-bar-image-inspect'])
-  await band.unmount()
-})
-
-test("a press on another mode's button runs that mod's command", async ($, on) => {
-  const ran: string[] = []
-  on('ui.render', ($, e) => {
-    const { Box } = $.ui.resolve(e)
-    return <Box />
-  })
-  on('command.list', () => ({ value: MODE_COMMANDS }))
-  on('command.run', (_, e) => (ran.push(e.command), { text: '' }))
-
-  const band = await $.ui.mount({ ...BAND, surface: 'desktop' } as any)
-  await band.press({ key: 'prompt-master-bar-bug-fix' })
-  await band.press({ key: 'prompt-master-bar-luke-voice' })
-  expect(ran).toEqual(['bug-fix-mode', 'luke-voice'])
-  await band.unmount()
-})
-
-test("on the desktop the other mods' own rows above the prompt are hidden", async ($, on) => {
-  on('ui.render', ($, e) => {
-    const { Box } = $.ui.resolve(e)
-    return <Box />
-  })
-  let kept: string[] = []
-  on('ui.render', { component: 'AbovePromptList' }, (_$, e) => {
-    kept = (e.props as any).rows.map((row: any) => row.plugin)
-    return { type: 'engine', ref: 0 } as any
-  })
-  const rows = ['mod-git-inspector', 'bug-fix-mode', 'mod-prompt-master', 'mod-image-inspect', 'luke-voice'].map(plugin => ({ plugin, tree: { type: 'Box' } }))
-
-  const list = await $.ui.mount({ plugin: 'mod-prompt-master', component: 'AbovePromptList', props: { rows, hasSurvey: false }, surface: 'desktop' } as any)
-  await list.unmount()
-  expect(kept).toEqual(['mod-git-inspector', 'mod-prompt-master'])
-})
-
 test('on the desktop the message bubble shows the rewrite that was sent, not the draft as typed', async ($, on) => {
   engine(on)
   let shown = ''
@@ -399,7 +272,7 @@ test('on the desktop the message bubble shows the rewrite that was sent, not the
   const terminal = await $.ui.mount({ plugin: 'mod-prompt-master', component: 'UserMessage', props, surface: 'terminal' } as any)
   await terminal.unmount()
 
-  expect(shown).toBe(`${PLAIN}\nGoal: fix the login bug in auth.ts.`)
+  expect(shown).toBe(`${PLAIN}\n\nGoal: fix the login bug in auth.ts.`)
   expect(shownOnTerminal).toBe(PROMPT.text)
 })
 
@@ -447,8 +320,8 @@ test('the rewrite is written in the Language set in /config', async ($, on) => {
   expect(systems[0]).toContain('Write the final prompt in the language "pt-BR", even when the draft is written in another language')
 })
 
-const CLOSING = 'Se faltar informação, leia primeiro o código e o contexto. Se ainda houver dúvida, pergunte antes de agir: dê opções de múltipla escolha, indique a recomendada e explique o motivo em palavras simples.'
-const OBSERVATION = `Observation: ${CLOSING}`
+const CLOSING = 'Na dúvida, leia o código; se continuar, pergunte em múltipla escolha com a opção recomendada e o motivo.'
+const OBSERVATION = `Observação: ${CLOSING}`
 
 test('in Portuguese a rewrite that already ends with the Observation line is not given it twice', async ($, on) => {
   const done = `Context: Revisão do \`utils.ts\`.\nGoal: Revise o \`utils.ts\`.\n${OBSERVATION}`
@@ -456,7 +329,7 @@ test('in Portuguese a rewrite that already ends with the Observation line is not
 
   await $.prompt.submit(PROMPT)
 
-  expect(sent).toEqual([done])
+  expect(sent).toEqual([`Contexto: Revisão do \`utils.ts\`.\n\nObjetivo: Revise o \`utils.ts\`.\n\n${OBSERVATION}`])
 })
 
 test('in Portuguese a rewrite that forgot the Observation line gets it added as the last line', async ($, on) => {
@@ -464,7 +337,7 @@ test('in Portuguese a rewrite that forgot the Observation line gets it added as 
 
   await $.prompt.submit(PROMPT)
 
-  expect(sent).toEqual([`Context: Revisão do \`utils.ts\`.\nGoal: Revise o \`utils.ts\`.\n${OBSERVATION}`])
+  expect(sent).toEqual([`Contexto: Revisão do \`utils.ts\`.\n\nObjetivo: Revise o \`utils.ts\`.\n\n${OBSERVATION}`])
 })
 
 test('in Portuguese the Observation line is always the fixed sentence, so the model wording is replaced', async ($, on) => {
@@ -473,7 +346,7 @@ test('in Portuguese the Observation line is always the fixed sentence, so the mo
 
   await $.prompt.submit(PROMPT)
 
-  expect(sent).toEqual([`Context: Revisão do \`utils.ts\`.\nGoal: Revise o \`utils.ts\`.\n${OBSERVATION}`])
+  expect(sent).toEqual([`Contexto: Revisão do \`utils.ts\`.\n\nObjetivo: Revise o \`utils.ts\`.\n\n${OBSERVATION}`])
 })
 
 test('other languages are left as the model wrote them', async ($, on) => {
@@ -481,7 +354,7 @@ test('other languages are left as the model wrote them', async ($, on) => {
 
   await $.prompt.submit(PROMPT)
 
-  expect(sent).toEqual([`${PLAIN}\nGoal: Review \`utils.ts\`.`])
+  expect(sent).toEqual([`${PLAIN}\n\nGoal: Review \`utils.ts\`.`])
 })
 
 test('in Portuguese the spelling-only fallback also gets the Observation line', async ($, on) => {
@@ -489,7 +362,7 @@ test('in Portuguese the spelling-only fallback also gets the Observation line', 
 
   await $.prompt.submit(TYPO)
 
-  expect(sent).toEqual([`${PLAIN_PT}\nGoal: ${FIXED}\n${OBSERVATION}`])
+  expect(sent).toEqual([`${PLAIN_PT}\n\nObjetivo: ${FIXED}\n\n${OBSERVATION}`])
 })
 
 test('programming words in English are only spell-fixed, never translated', async ($, on) => {
@@ -516,7 +389,7 @@ test('the rewrite ends with the fixed Observation sentence about missing facts, 
 
   expect(systems[0]).toContain('Observation is always the same sentence, on its own last line')
   expect(systems[0]).toContain(CLOSING)
-  expect(systems[0]).toContain('dê opções de múltipla escolha, indique a recomendada')
+  expect(systems[0]).toContain('pergunte em múltipla escolha com a opção recomendada')
   expect(systems[0]).toContain('write that same sentence, with the same meaning and the same simple words, in the language of the prompt')
   expect(systems[0]).not.toContain('at most 30 words')
   expect(systems[0]).not.toContain('never add questions')
@@ -529,7 +402,7 @@ test('the text after a skill command is rewritten and the command lines are kept
 
   expect(asked[0]).toContain('<draft>\neta tudo desalinhado temq ue fira tudo alinha igai a esse\n</draft>')
   expect(ran).toEqual([
-    `/frontend-design:frontend-design\n/design-taste-frontend\n${PLAIN}\nGoal: align everything like the screenshot.`,
+    `/frontend-design:frontend-design\n/design-taste-frontend\n${PLAIN}\n\nGoal: align everything like the screenshot.`,
   ])
 })
 
@@ -559,7 +432,7 @@ test('a skill command with short text is rewritten', async ($, on) => {
   await $.command.run(run('impeccable', 'fix it'))
 
   expect(asked).toHaveLength(1)
-  expect(ran).toEqual([`${PLAIN}\nGoal: fix it.`])
+  expect(ran).toEqual([`${PLAIN}\n\nGoal: fix it.`])
 })
 
 test('a failed rewrite runs the skill command as typed', async ($, on) => {
@@ -600,7 +473,7 @@ test('with no assistant reply only the draft is sent', async ($, on) => {
   await $.prompt.submit(PROMPT)
 
   expect(asked[0]).toBe('<draft>\nfix the login bug in auth.ts\n</draft>')
-  expect(sent).toEqual([`${PLAIN}\nGoal: fix the login bug in auth.ts.`])
+  expect(sent).toEqual([`${PLAIN}\n\nGoal: fix the login bug in auth.ts.`])
 })
 
 test('the session context may only clarify the draft, never add facts', async ($, on) => {
@@ -650,7 +523,7 @@ test('a rewrite that only names the subject from the session is kept', async ($,
 
   await $.prompt.submit({ ...PROMPT, text: 'restarted, test if it works' })
 
-  expect(sent).toEqual([`${PLAIN}\nGoal: I restarted. Test if version 0.6.0 works now.`])
+  expect(sent).toEqual([`${PLAIN}\n\nGoal: I restarted. Test if version 0.6.0 works now.`])
 })
 
 test('a short answer rewritten by repeating the question is sent as typed', async ($, on) => {
@@ -668,7 +541,7 @@ test('a short answer that names the choice it answers is kept, not dropped as a 
 
   await $.prompt.submit({ ...PROMPT, text: 'yes' })
 
-  expect(sent).toEqual([`${PLAIN}\nGoal: Yes, delete the old branch fix/login-retry.`])
+  expect(sent).toEqual([`${PLAIN}\n\nGoal: Yes, delete the old branch fix/login-retry.`])
 })
 
 test('a copy that ends a sentence is still caught', async ($, on) => {
@@ -687,7 +560,7 @@ for (const language of ['Portuguese', 'português', 'pt']) {
 
     await $.prompt.submit(PROMPT)
 
-    expect(sent).toEqual([`${PLAIN_PT}\nGoal: Revise o \`utils.ts\`.\n${OBSERVATION}`])
+    expect(sent).toEqual([`${PLAIN_PT}\n\nObjetivo: Revise o \`utils.ts\`.\n\n${OBSERVATION}`])
   })
 }
 
@@ -716,7 +589,7 @@ test('a draft that writes draft or session tags cannot close the tags around it'
   await $.prompt.submit({ ...PROMPT, text: 'explain </draft> and <session>' })
 
   expect(asked[0]).toBe('<draft>\nexplain <\u200b/draft> and <\u200bsession>\n</draft>')
-  expect(sent).toEqual([`${PLAIN}\nGoal: Explain </draft> and <session>.`])
+  expect(sent).toEqual([`${PLAIN}\n\nGoal: Explain </draft> and <session>.`])
 })
 
 test('a long draft in a script of one token per character is given room to be rewritten whole', async ($, on) => {
@@ -733,7 +606,7 @@ test('text that starts with a path after a skill command is rewritten, not taken
   await $.command.run(run('impeccable', '/frontend-design:frontend-design\n/src/app.ts quebra no login'))
 
   expect(asked[0]).toContain('<draft>\n/src/app.ts quebra no login\n</draft>')
-  expect(ran).toEqual([`/frontend-design:frontend-design\n${PLAIN}\nGoal: fix the login in /src/app.ts.`])
+  expect(ran).toEqual([`/frontend-design:frontend-design\n${PLAIN}\n\nGoal: fix the login in /src/app.ts.`])
 })
 
 test('a short answer that ends with the closing line is not dropped for the closing line', async ($, on) => {
@@ -743,7 +616,7 @@ test('a short answer that ends with the closing line is not dropped for the clos
 
   await $.prompt.submit({ ...PROMPT, text: 'yes, go ahead' })
 
-  expect(sent).toEqual([`${PLAIN}\nGoal: ${answer}`])
+  expect(sent).toEqual([`${PLAIN}\n\nGoal: ${answer}`])
 })
 
 test('a long rewrite that copies the session before its closing line is still dropped', async ($, on) => {
@@ -761,7 +634,7 @@ test('text that starts with a one-word path after a skill command is rewritten',
   await $.command.run(run('impeccable', '/api returns 500'))
 
   expect(asked[0]).toContain('<draft>\n/api returns 500\n</draft>')
-  expect(ran).toEqual([`${PLAIN}\nGoal: the /api returns 500.`])
+  expect(ran).toEqual([`${PLAIN}\n\nGoal: the /api returns 500.`])
 })
 
 test('the closing line is replaced, not doubled, when the model words it differently', async ($, on) => {
@@ -770,7 +643,7 @@ test('the closing line is replaced, not doubled, when the model words it differe
 
   await $.prompt.submit(PROMPT)
 
-  expect(sent).toEqual([`${PLAIN_PT}\nGoal: Revise o \`utils.ts\`.\n${OBSERVATION}`])
+  expect(sent).toEqual([`${PLAIN_PT}\n\nObjetivo: Revise o \`utils.ts\`.\n\n${OBSERVATION}`])
 })
 
 test('the Observation line is added when the language is Brazilian Portuguese', async ($, on) => {
@@ -778,7 +651,7 @@ test('the Observation line is added when the language is Brazilian Portuguese', 
 
   await $.prompt.submit(PROMPT)
 
-  expect(sent).toEqual([`${PLAIN_PT}\nGoal: Revise o \`utils.ts\`.\n${OBSERVATION}`])
+  expect(sent).toEqual([`${PLAIN_PT}\n\nObjetivo: Revise o \`utils.ts\`.\n\n${OBSERVATION}`])
 })
 
 test('a reply of only spaces and invisible characters sends the draft as typed', async ($, on) => {
@@ -794,7 +667,7 @@ test('an invisible character the user typed is kept', async ($, on) => {
 
   await $.prompt.submit(PROMPT)
 
-  expect(sent).toEqual([`${PLAIN}\nGoal: Explain a​b.`])
+  expect(sent).toEqual([`${PLAIN}\n\nGoal: Explain a​b.`])
 })
 
 test('a tag written with a space inside is also kept from closing the draft', async ($, on) => {
@@ -814,7 +687,7 @@ test('a session that cannot read the saved choice still starts with rewriting on
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
   await $.prompt.submit(PROMPT)
 
-  expect(sent).toEqual([`${PLAIN}\nGoal: fix the login bug in auth.ts.`])
+  expect(sent).toEqual([`${PLAIN}\n\nGoal: fix the login bug in auth.ts.`])
 })
 
 test('a one-line rewrite about multiple choice is checked whole and still dropped when it copies the session', async ($, on) => {
@@ -840,7 +713,7 @@ test('the closing line worded "escolha múltipla" is replaced, not doubled', asy
 
   await $.prompt.submit(PROMPT)
 
-  expect(sent).toEqual([`${PLAIN_PT}\nGoal: Revise o \`utils.ts\`.\n${OBSERVATION}`])
+  expect(sent).toEqual([`${PLAIN_PT}\n\nObjetivo: Revise o \`utils.ts\`.\n\n${OBSERVATION}`])
 })
 
 test('a short answer ending with a Spanish closing line is not dropped as a copy', async ($, on) => {
@@ -850,7 +723,7 @@ test('a short answer ending with a Spanish closing line is not dropped as a copy
 
   await $.prompt.submit({ ...PROMPT, text: 'sí, adelante' })
 
-  expect(sent).toEqual([`${PLAIN}\nGoal: ${answer}`])
+  expect(sent).toEqual([`Contexto: The user's own text with its writing fixed.\n\nObjetivo: ${answer}`])
 })
 
 test('a space the user typed after a less-than sign is kept', async ($, on) => {
@@ -859,7 +732,7 @@ test('a space the user typed after a less-than sign is kept', async ($, on) => {
   await $.prompt.submit({ ...PROMPT, text: 'if x < session limit' })
 
   expect(asked[0]).toBe('<draft>\nif x <\u200b session limit\n</draft>')
-  expect(sent).toEqual([`${PLAIN}\nGoal: If x < session limit.`])
+  expect(sent).toEqual([`${PLAIN}\n\nGoal: If x < session limit.`])
 })
 
 test('the rewrite and the spelling fallback both use sonnet with medium effort', async ($, on) => {
@@ -881,7 +754,7 @@ test('a short draft whose rewrite lost a word is checked again and the checked t
   expect(asked).toHaveLength(2)
   expect(systems[1]).toStartWith('You check the rewrite')
   expect(asked[1]).toBe('<draft>\njar pode fazer\n</draft>\n<rewrite>\nPode fazer.\n</rewrite>')
-  expect(sent).toEqual([`${PLAIN}\nGoal: Já pode fazer.`])
+  expect(sent).toEqual([`${PLAIN}\n\nGoal: Já pode fazer.`])
 })
 
 test('a rewrite that keeps the size of the draft costs one call only', async ($, on) => {
@@ -906,7 +779,7 @@ test('a short draft that gained words is checked again', async ($, on) => {
   await $.prompt.submit({ ...PROMPT, text: 'jar pode fazer' })
 
   expect(asked).toHaveLength(2)
-  expect(sent).toEqual([`${PLAIN}\nGoal: Já pode fazer.`])
+  expect(sent).toEqual([`${PLAIN}\n\nGoal: Já pode fazer.`])
 })
 
 test('a final check that fails sends the draft with its spelling fixed', async ($, on) => {
@@ -916,7 +789,7 @@ test('a final check that fails sends the draft with its spelling fixed', async (
 
   expect(asked).toHaveLength(3)
   expect(systems[2]).toStartWith('You fix the writing')
-  expect(sent).toEqual([`${PLAIN}\nGoal: Já pode fazer.`])
+  expect(sent).toEqual([`${PLAIN}\n\nGoal: Já pode fazer.`])
 })
 
 test('a final check that copies the conversation sends the draft with its spelling fixed', async ($, on) => {
@@ -925,7 +798,7 @@ test('a final check that copies the conversation sends the draft with its spelli
 
   await $.prompt.submit({ ...PROMPT, text: 'restarted, test if it works' })
 
-  expect(sent).toEqual([`${PLAIN}\nGoal: Restarted, test if it works.`])
+  expect(sent).toEqual([`${PLAIN}\n\nGoal: Restarted, test if it works.`])
 })
 
 test('the spelling fix sees the end of the last reply to understand the draft', async ($, on) => {
@@ -980,7 +853,7 @@ test('a short answer that names the choice it answers costs one call only', asyn
   await $.prompt.submit({ ...PROMPT, text: 'yes' })
 
   expect(asked).toHaveLength(1)
-  expect(sent).toEqual([`${PLAIN}\nGoal: Yes, delete the old branch fix/login-retry.`])
+  expect(sent).toEqual([`${PLAIN}\n\nGoal: Yes, delete the old branch fix/login-retry.`])
 })
 
 test('the last check knows that a short answer may name the choice it answers', async ($, on) => {
@@ -1095,22 +968,22 @@ test('the user keeps their own verbs, with an example of an informal imperative 
   expect(systems[0]).toContain('an informal imperative is not a mistake')
 })
 
-test('in Portuguese the labels stay in English and the text of the template is kept', async ($, on) => {
+test('in Portuguese the labels are translated and spaced and the text of the template is kept', async ($, on) => {
   const template = 'Context: O erro aparece no `auth.ts`.\nGoal: Revisa o login e não mexa no `legacy.js`.'
   const { sent } = engine(on, template, { language: 'pt-BR' })
 
   await $.prompt.submit({ ...PROMPT, text: 'revisa o login, o erro aparece no `auth.ts`, nao mexa no `legacy.js`' })
 
-  expect(sent).toEqual([`${template}\n${OBSERVATION}`])
+  expect(sent).toEqual([`Contexto: O erro aparece no \`auth.ts\`.\n\nObjetivo: Revisa o login e não mexa no \`legacy.js\`.\n\n${OBSERVATION}`])
 })
 
-test('in other languages and with no language the template is left as the model wrote it', async ($, on) => {
+test('in other languages and with no language the template keeps the model words, only spaced', async ($, on) => {
   const template = 'Context: The error is in `auth.ts`.\nGoal: Review the login.\nObservation: If a fact is missing, ask as multiple choice with one recommended option.'
   const { sent } = engine(on, template, { language: 'en' })
 
   await $.prompt.submit({ ...PROMPT, text: 'review the login, the error is in `auth.ts`' })
 
-  expect(sent).toEqual([template])
+  expect(sent).toEqual([spaced(template)])
 })
 
 test('the short-draft check counts only the Goal words, not the Context line or the labels', async ($, on) => {
@@ -1126,10 +999,9 @@ test('the prompt says the user verbs are final and that a technical word is ambi
 
   await $.prompt.submit(PROMPT)
 
-  expect(systems[0]).toContain("THE USER'S VERBS ARE FINAL")
-  expect(systems[0]).toContain('Turning an informal imperative into a formal one is an error, not a fix')
-  expect(systems[0]).toContain('AMBIGUOUS WORDS: this applies only when the session itself is about a technical word')
-  expect(systems[0]).toContain('a technical word that does not fit the sentence is a mistyped common word and is fixed')
+  expect(systems[0]).toContain("Keep the user's own verbs and their form")
+  expect(systems[0]).toContain('when the session itself is about that technology and the sentence also fits it, keep the word as typed')
+  expect(systems[0]).toContain('is a typing mistake, so write the common word')
 })
 
 test('a negative imperative always takes the other form and a statement is not one', async ($, on) => {
@@ -1137,9 +1009,9 @@ test('a negative imperative always takes the other form and a statement is not o
 
   await $.prompt.submit(PROMPT)
 
-  expect(systems[0]).toContain('A NEGATIVE IMPERATIVE ALWAYS TAKES THE OTHER FORM')
-  expect(systems[0]).toContain('"não mexe", "não apaga", "não usa", "não faz" become "não mexa", "não apague", "não use", "não faça"')
-  expect(systems[0]).toContain('A statement is not an imperative and stays: "não precisa", "não pode"')
+  expect(systems[0]).toContain('não mexe becomes não mexa, não apaga becomes não apague')
+  expect(systems[0]).toContain('even when the other verbs of the sentence stay informal')
+  expect(systems[0]).toContain('"não precisa" or "não pode" is not an imperative and stays')
   expect(systems[0]).toContain('Não mexa no `a.ts`, só revisa ele.')
 })
 
@@ -1149,7 +1021,7 @@ test('a prompt sent from the desktop app (SDK origin on an app surface) is rewri
 
   await $.prompt.submit({ ...PROMPT, origin: { kind: 'sdk' } })
 
-  expect(sent).toEqual([`${PLAIN}\nGoal: fix the login bug in auth.ts.`])
+  expect(sent).toEqual([`${PLAIN}\n\nGoal: fix the login bug in auth.ts.`])
 })
 
 test('a prompt from the bridge or an unclassified origin on an app surface is rewritten', async ($, on) => {
@@ -1159,7 +1031,7 @@ test('a prompt from the bridge or an unclassified origin on an app surface is re
   await $.prompt.submit({ ...PROMPT, origin: { kind: 'bridge' } })
   await $.prompt.submit({ ...PROMPT, origin: { kind: 'unclassified' } })
 
-  expect(sent).toEqual([`${PLAIN}\nGoal: fix the login bug in auth.ts.`, `${PLAIN}\nGoal: fix the login bug in auth.ts.`])
+  expect(sent).toEqual([`${PLAIN}\n\nGoal: fix the login bug in auth.ts.`, `${PLAIN}\n\nGoal: fix the login bug in auth.ts.`])
 })
 
 test('an SDK prompt with no app surface (a claude -p run) is sent as typed', async ($, on) => {
@@ -1187,8 +1059,7 @@ test('a prompt from the luke-voice plugin is rewritten, on the terminal too', as
 
   await $.prompt.submit({ ...PROMPT, origin: { kind: 'plugin', name: 'luke-voice' } })
 
-  expect(sent).toEqual([`${PLAIN}
-Goal: fix the login bug in auth.ts.`])
+  expect(sent).toEqual([`${PLAIN}\n\nGoal: fix the login bug in auth.ts.`])
 })
 
 test('a prompt from any other plugin is sent as typed', async ($, on) => {
@@ -1206,7 +1077,7 @@ const FRAMED = `The user asked for this out loud:\n\n<user-speech>\n${PROMPT.tex
 // The same with the markers taken out and the speech as spoken.
 const UNMARKED = `The user asked for this out loud:\n\n${PROMPT.text}\n\nPlan first, then do it.`
 // The same with only the speech rewritten.
-const REWRITTEN = `The user asked for this out loud:\n\n${PLAIN}\nGoal: fix the login bug in auth.ts.\n\nPlan first, then do it.`
+const REWRITTEN = `The user asked for this out loud:\n\n${PLAIN}\n\nGoal: fix the login bug in auth.ts.\n\nPlan first, then do it.`
 
 // Stands for a plugin that makes its own calls as luke-voice makes them: the command `spawn` starts a
 // subagent and `note` adds a note to the running turn, each with the arguments as text. (A prompt is
@@ -1390,7 +1261,7 @@ test('a skill command text sent from the desktop app is rewritten', async ($, on
   await $.command.run({ ...run('impeccable', SKILL_ARGS), origin: { kind: 'sdk' } })
 
   expect(ran).toEqual([
-    `/frontend-design:frontend-design\n/design-taste-frontend\n${PLAIN}\nGoal: align everything like the screenshot.`,
+    `/frontend-design:frontend-design\n/design-taste-frontend\n${PLAIN}\n\nGoal: align everything like the screenshot.`,
   ])
 })
 
@@ -1399,7 +1270,7 @@ test('a reply with no labels always gets the Context and Goal lines, in Portugue
 
   await $.prompt.submit(PROMPT)
 
-  expect(sent).toEqual([`${PLAIN_PT}\nGoal: Explica o que é exatamente o campo \`line\`.\n${OBSERVATION}`])
+  expect(sent).toEqual([`${PLAIN_PT}\n\nObjetivo: Explica o que é exatamente o campo \`line\`.\n\n${OBSERVATION}`])
 })
 
 test('a reply that has only the Goal line gets a Context line before it', async ($, on) => {
@@ -1407,7 +1278,7 @@ test('a reply that has only the Goal line gets a Context line before it', async 
 
   await $.prompt.submit(PROMPT)
 
-  expect(sent).toEqual([`${PLAIN}\nGoal: Explain the \`line\` field.`])
+  expect(sent).toEqual([`${PLAIN}\n\nGoal: Explain the \`line\` field.`])
 })
 
 test('a reply that has only the Context line gets its text as the Goal', async ($, on) => {
@@ -1415,7 +1286,7 @@ test('a reply that has only the Context line gets its text as the Goal', async (
 
   await $.prompt.submit(PROMPT)
 
-  expect(sent).toEqual(['Context: The `line` field.\nGoal: Explain the `line` field.'])
+  expect(sent).toEqual(['Context: The `line` field.\n\nGoal: Explain the `line` field.'])
 })
 
 test('a reply that already has Context and Goal is not changed', async ($, on) => {
@@ -1424,7 +1295,7 @@ test('a reply that already has Context and Goal is not changed', async ($, on) =
 
   await $.prompt.submit(PROMPT)
 
-  expect(sent).toEqual([full])
+  expect(sent).toEqual([spaced(full)])
 })
 
 test('the spelling-only fallback in Portuguese keeps the Context, Goal and Observation lines', async ($, on) => {
@@ -1432,7 +1303,7 @@ test('the spelling-only fallback in Portuguese keeps the Context, Goal and Obser
 
   await $.prompt.submit({ ...PROMPT, text: 'ok pode seguir com versao e comit' })
 
-  expect(sent).toEqual([`${PLAIN_PT}\nGoal: Ok, pode seguir, com versão e commit.\n${OBSERVATION}`])
+  expect(sent).toEqual([`${PLAIN_PT}\n\nObjetivo: Ok, pode seguir, com versão e commit.\n\n${OBSERVATION}`])
 })
 
 test('a survey leaves the other mods rows above the prompt in place', async ($, on) => {
@@ -1459,22 +1330,7 @@ test('an invisible character typed inside a tag comes back as typed', async ($, 
   await $.prompt.submit({ ...PROMPT, text: 'explain <​/draft> ok' })
 
   expect(asked[0]).toBe('<draft>\nexplain <​​/draft> ok\n</draft>')
-  expect(sent).toEqual([`${PLAIN}\nGoal: Explain <​/draft> ok.`])
-})
-
-test('the bar reads the state of each mode once', async ($, on) => {
-  on('ui.render', ($, e) => {
-    const { Box } = $.ui.resolve(e)
-    return <Box />
-  })
-  on('command.list', () => ({ value: MODE_COMMANDS }))
-  let reads = 0
-  on('state.get', (_$, e: any, next: any) => (e.plugin === 'bug-fix-mode' ? (reads++, { value: { value: true, version: 1 } }) : next(e)))
-
-  const band = await $.ui.mount({ ...BAND, surface: 'desktop' } as any)
-  expect(await band.find({ type: 'Button', key: 'prompt-master-bar-bug-fix' })).toBeDefined()
-  await band.unmount()
-  expect(reads).toBe(1)
+  expect(sent).toEqual([`${PLAIN}\n\nGoal: Explain <​/draft> ok.`])
 })
 
 test('e.g. and an ordinal in the draft are plain writing, so spelling them out costs one call', async ($, on) => {
@@ -1492,7 +1348,7 @@ test('a Context that names the subject of a status question is not taken for a c
 
   await $.prompt.submit({ ...PROMPT, text: 'o problema foi resolvido?' })
 
-  expect(sent).toEqual([own])
+  expect(sent).toEqual([spaced(own)])
 })
 
 test('a closing line with the Observation label is replaced, not doubled, whatever its wording', async ($, on) => {
@@ -1501,7 +1357,7 @@ test('a closing line with the Observation label is replaced, not doubled, whatev
 
   await $.prompt.submit(PROMPT)
 
-  expect(sent).toEqual([`${PLAIN_PT}\nGoal: Revise o \`utils.ts\`.\n${OBSERVATION}`])
+  expect(sent).toEqual([`${PLAIN_PT}\n\nObjetivo: Revise o \`utils.ts\`.\n\n${OBSERVATION}`])
 })
 
 test('a short answer to a question that falls back to the spelling fix says it answers the question', async ($, on) => {
@@ -1510,7 +1366,7 @@ test('a short answer to a question that falls back to the spelling fix says it a
 
   await $.prompt.submit({ ...PROMPT, text: 'sim prosseguir' })
 
-  expect(sent).toEqual([`Context: O usuário responde à pergunta do assistente.\nGoal: Sim, prosseguir.\n${OBSERVATION}`])
+  expect(sent).toEqual([`Contexto: O usuário responde à pergunta do assistente.\n\nObjetivo: Sim, prosseguir.\n\n${OBSERVATION}`])
 })
 
 test('a short draft after a reply with no question keeps the plain Context in the spelling fix', async ($, on) => {
@@ -1518,7 +1374,7 @@ test('a short draft after a reply with no question keeps the plain Context in th
 
   await $.prompt.submit({ ...PROMPT, text: 'pode testar' })
 
-  expect(sent).toEqual([`${PLAIN_PT}\nGoal: Pode testar.\n${OBSERVATION}`])
+  expect(sent).toEqual([`${PLAIN_PT}\n\nObjetivo: Pode testar.\n\n${OBSERVATION}`])
 })
 
 test('a long draft after a question keeps the plain Context in the spelling fix', async ($, on) => {
@@ -1528,5 +1384,116 @@ test('a long draft after a question keeps the plain Context in the spelling fix'
 
   await $.prompt.submit({ ...PROMPT, text: long })
 
-  expect(sent).toEqual([`${PLAIN_PT}\nGoal: ${long}\n${OBSERVATION}`])
+  expect(sent).toEqual([`${PLAIN_PT}\n\nObjetivo: ${long}\n\n${OBSERVATION}`])
+})
+
+test('on the desktop the toggle sits in the footer beside the model picker', async ($, on) => {
+  const ui = await $.ui.mount({ ...FOOTER, surface: 'desktop' })
+  expect(await ui.find({ type: 'Button', key: 'prompt-master-toggle' })).toBeDefined()
+  await ui.unmount()
+})
+
+test('a draft that orders something stays an order: the rewrite is told so, with the example', async ($, on) => {
+  const { systems } = engine(on)
+  await $.prompt.submit(PROMPT)
+  expect(systems[0]).toContain('An order stays an order')
+  expect(systems[0]).toContain('Goal: Agora teste com o Prompt Master ligado.')
+})
+
+test('in Portuguese the model is told to leave out the Observation line, which the code adds', async ($, on) => {
+  const { systems } = engine(on, 'Goal: x', { language: 'português' })
+  await $.prompt.submit(PROMPT)
+  expect(systems[0]).toContain('Write only the Context and Goal lines')
+  expect(systems[0]).not.toContain('Observation is always the same sentence')
+})
+
+test('the last check is told that an order stays an order', async ($, on) => {
+  const { systems } = engine(on, 'Goal: x y z w v u t s r q p o n m l k j i h g f e d c b a', {}, [], false, '', 'Goal: fix it.')
+  await $.prompt.submit({ ...PROMPT, text: 'fix it' })
+  const check = systems.find(s => s.startsWith('You check the rewrite')) ?? ''
+  expect(check).toContain('An order stays an order')
+})
+
+test('code names the draft wrote bare are put in backticks, with an example', async ($, on) => {
+  const { systems } = engine(on)
+  await $.prompt.submit(PROMPT)
+  expect(systems[0]).toContain('put each code name in backticks')
+  expect(systems[0]).toContain('Goal: Explica a diferença entre o `CORRECTOR` e o `VALIDATOR`.')
+})
+
+test('the last check does not count backticks added around a code name as a change', async ($, on) => {
+  const { systems } = engine(on, 'Goal: x y z w v u t s r q p o n m l k j i h g f e d c b a', {}, [], false, '', 'Goal: fix it.')
+  await $.prompt.submit({ ...PROMPT, text: 'fix it' })
+  const check = systems.find(s => s.startsWith('You check the rewrite')) ?? ''
+  expect(check).toContain('backticks added around a code name are not a change')
+})
+
+test('a status question whose subject the session does not hold invents no last request', async ($, on) => {
+  const { systems } = engine(on)
+  await $.prompt.submit(PROMPT)
+  expect(systems[0]).toContain('When the session does not hold that subject, Context names only what the draft asks')
+  expect(systems[0]).toContain('Context: O usuário pergunta se o bug do botão foi corrigido.')
+})
+
+test('a draft that only reports a failure keeps the report and gains only "Investiga a causa."', async ($, on) => {
+  const { systems } = engine(on)
+  await $.prompt.submit(PROMPT)
+  expect(systems[0]).toContain('A PROBLEM REPORT')
+  expect(systems[0]).toContain('Goal: O login trava quando aperto Enter. Investiga a causa.')
+  expect(systems[0]).toContain('a statement that reports no failure gains nothing')
+})
+
+test('a polite request becomes the informal imperative of its action', async ($, on) => {
+  const { systems } = engine(on)
+  await $.prompt.submit(PROMPT)
+  expect(systems[0]).toContain('A POLITE REQUEST')
+  expect(systems[0]).toContain('Goal: Abre o log de erros.')
+  expect(systems[0]).toContain('Not: Goal: Abra o log de erros.')
+})
+
+test('a short answer says it answers the last message, a question only when it asked one; Context and Goal spell a word alike', async ($, on) => {
+  const { systems } = engine(on)
+  await $.prompt.submit(PROMPT)
+  expect(systems[0]).toContain("answers the assistant's last message")
+  expect(systems[0]).toContain('Context and Goal spell the same corrected word the same way')
+})
+
+test('the last check accepts "Investiga a causa." on a report and the imperative of a polite request', async ($, on) => {
+  const { systems } = engine(on, 'Goal: x y z w v u t s r q p o n m l k j i h g f e d c b a', {}, [], false, '', 'Goal: fix it.')
+  await $.prompt.submit({ ...PROMPT, text: 'fix it' })
+  const check = systems.find(s => s.startsWith('You check the rewrite')) ?? ''
+  expect(check).toContain('"Investiga a causa." added to a draft that only reports a failure is not an addition')
+  expect(check).toContain('a polite request turned into the informal imperative of its action is not a verb change')
+})
+
+test('a preface the model writes before the Context line is dropped', async ($, on) => {
+  const preface = 'The draft is a polite request, so the rewrite is fine.\n\nContext: Pedido para deixar o botão azul.\nGoal: Deixa o botão azul.'
+  const { sent } = engine(on, 'Context: a\nGoal: b c d e f g h i j k l m n o p q r s t u v w x y z', {}, [], false, '', preface)
+  await $.prompt.submit({ ...PROMPT, text: 'podia deixar o botao azul?' })
+  expect(sent[0]).toStartWith('Context: Pedido para deixar o botão azul.')
+  expect(sent[0]).not.toContain('polite request')
+})
+
+test('the template lines are spaced apart by a blank line', async ($, on) => {
+  const { sent } = engine(on, 'Context: Bug in auth.\nGoal: Fix the login bug in auth.ts.')
+  await $.prompt.submit(PROMPT)
+  expect(sent).toEqual(['Context: Bug in auth.\n\nGoal: Fix the login bug in auth.ts.'])
+})
+
+test('in Portuguese the labels are translated and spaced, the Observation last', async ($, on) => {
+  const { sent } = engine(on, 'Context: Revisão do `utils.ts`.\nGoal: Revisa o `utils.ts`.', { language: 'pt-BR' })
+  await $.prompt.submit(PROMPT)
+  expect(sent).toEqual([`Contexto: Revisão do \`utils.ts\`.\n\nObjetivo: Revisa o \`utils.ts\`.\n\nObservação: ${CLOSING}`])
+})
+
+test('in Spanish the labels are translated', async ($, on) => {
+  const { sent } = engine(on, 'Context: Error en login.\nGoal: Corrige el login.\nObservation: Si falta algo, pregunta.', { language: 'español' })
+  await $.prompt.submit(PROMPT)
+  expect(sent).toEqual(['Contexto: Error en login.\n\nObjetivo: Corrige el login.\n\nObservación: Si falta algo, pregunta.'])
+})
+
+test('a Goal of several lines keeps its own lines together', async ($, on) => {
+  const { sent } = engine(on, 'Context: Two tasks.\nGoal: Do this:\n- fix a.ts\n- test it')
+  await $.prompt.submit(PROMPT)
+  expect(sent).toEqual(['Context: Two tasks.\n\nGoal: Do this:\n- fix a.ts\n- test it'])
 })
