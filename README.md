@@ -110,8 +110,11 @@ you should see `mod-prompt-master@mod-prompt-master`, status enabled. The `✦ P
   translated. Technical software words are kept when they fit the sentence or the last reply; one that looks like a
   typing or dictation mistake of a common word (`jar pode fazer` for `Já pode fazer`) is read from the context and
   fixed.
-- The labels `Context`, `Goal` and `Observation` are always in English. The Observation sentence is the same every
-  time; in another language the model writes it with the same meaning. An informal imperative you typed (`roda`,
+- The three lines are spaced apart by a blank line, and their labels follow the Language in `/config`: Portuguese
+  `Contexto` / `Objetivo` / `Observação`, Spanish, French, German and Italian too; any other language, or none,
+  keeps `Context` / `Goal` / `Observation`. The Observation sentence is the same every time (in Portuguese: "Na
+  dúvida, leia o código; se continuar, pergunte em múltipla escolha com a opção recomendada e o motivo."); in
+  another language the model writes it with the same meaning. An informal imperative you typed (`roda`,
   `faz`, `adiciona`) is kept as typed; only a negative one changes form (`não mexe` becomes `não mexa`).
 - When the Language in `/config` is Portuguese (`pt`, `pt-BR`, `Portuguese`, `português`, `Brazilian Portuguese`),
   the mod always writes the Observation line itself, including in the spelling-only fallback. Other languages rely on

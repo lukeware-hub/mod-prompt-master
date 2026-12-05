@@ -277,7 +277,7 @@ const outputLanguage = (language: string) =>
 
 // The Observation line is always this sentence. For Portuguese it is written in code, so the model's wording never differs.
 const CLOSING_PT =
-  'Se faltar informação, leia primeiro o código e o contexto. Se ainda houver dúvida, pergunte antes de agir: dê opções de múltipla escolha, indique a recomendada e explique o motivo em palavras simples.'
+  'Na dúvida, leia o código; se continuar, pergunte em múltipla escolha com a opção recomendada e o motivo.'
 
 // Portuguese is a code (pt, pt-BR, pt_PT, ptbr) or a name (Portuguese, português, Brazilian Portuguese).
 const isPortuguese = (language: string) => /^pt(?![a-z])|^ptbr$|\bpt\b|portugu/i.test(language)
@@ -340,7 +340,47 @@ function withTemplate(text: string, language: string, isAnswer = false) {
 }
 
 // The finished output: the template lines first, then the fixed Observation line in Portuguese.
-const finish = (text: string, language: string, isAnswer = false) => withClosing(withTemplate(text, language, isAnswer), language)
+const finish = (text: string, language: string, isAnswer = false) =>
+  present(withClosing(withTemplate(text, language, isAnswer), language), language)
+
+// The labels in the /config Language. The model always writes them in English, which the checks above read;
+// they are translated only here, last. A language not listed, or none set, keeps the English labels.
+const LABELS: { test: RegExp; labels: [string, string, string] }[] = [
+  { test: /^pt(?![a-z])|^ptbr$|\bpt\b|portugu/i, labels: ['Contexto', 'Objetivo', 'Observação'] },
+  { test: /^es(?![a-z])|\bes\b|spanish|espa[ñn]ol|castellano/i, labels: ['Contexto', 'Objetivo', 'Observación'] },
+  { test: /^fr(?![a-z])|\bfr\b|french|fran[çc]ais/i, labels: ['Contexte', 'Objectif', 'Observation'] },
+  { test: /^de(?![a-z])|\bde\b|german|deutsch/i, labels: ['Kontext', 'Ziel', 'Hinweis'] },
+  { test: /^it(?![a-z])|\bit\b|italian|italiano/i, labels: ['Contesto', 'Obiettivo', 'Osservazione'] },
+]
+
+const labelsFor = (language: string) => LABELS.find(l => l.test.test(language))?.labels ?? ['Context', 'Goal', 'Observation']
+
+// A template line's label at its start, in any case and with markdown marks, as the model may write it.
+const LINE_LABEL = /^[^\S\n]*(?:[#>-]+[^\S\n]*)?\**(Context|Goal|Observation)\**[^\S\n]*:\**[^\S\n]*/i
+
+// The template with a blank line before Goal and Observation and its labels in the /config Language.
+// Text with no Context label (a command line above it stays as typed) is left as it is.
+function present(text: string, language: string) {
+  if (!CONTEXT_LABEL.test(text)) {
+    return text
+  }
+  const [context, goal, observation] = labelsFor(language)
+  const names: Record<string, string> = { context, goal, observation }
+  const out: string[] = []
+  for (const line of text.split('\n')) {
+    const label = line.match(LINE_LABEL)
+    if (!label) {
+      out.push(line)
+      continue
+    }
+    const key = (label[1] ?? '').toLowerCase()
+    if (key !== 'context' && out.length > 0 && out.at(-1)?.trim() !== '') {
+      out.push('')
+    }
+    out.push(`${names[key]}: ${line.slice(label[0].length)}`)
+  }
+  return out.join('\n')
+}
 
 // The rewrite without its closing line.
 // A last line with the Observation label is the closing too, even when the model worded it so that closingLine misses it.

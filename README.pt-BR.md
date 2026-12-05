@@ -113,8 +113,11 @@ Depois **abra uma sessão nova** (reinicie o app no Desktop) para o mod carregar
   corrigida, nunca são traduzidas. Palavras técnicas de software são mantidas quando cabem na frase ou na última
   resposta; uma que parece erro de digitação ou de ditado de uma palavra comum (`jar pode fazer` no lugar de `Já pode
   fazer`) é lida pelo contexto e corrigida.
-- Os rótulos `Context`, `Goal` e `Observation` ficam sempre em inglês. A frase da Observation é sempre a mesma; em
-  outro idioma o modelo a escreve com o mesmo sentido. Um imperativo informal que você digitou (`roda`, `faz`,
+- As três linhas ficam separadas por uma linha em branco, e os rótulos seguem o idioma do `/config`: em português
+  `Contexto` / `Objetivo` / `Observação`, e também espanhol, francês, alemão e italiano; outro idioma, ou nenhum,
+  mantém `Context` / `Goal` / `Observation`. A frase da Observação é sempre a mesma ("Na dúvida, leia o código; se
+  continuar, pergunte em múltipla escolha com a opção recomendada e o motivo."); em outro idioma o modelo a escreve
+  com o mesmo sentido. Um imperativo informal que você digitou (`roda`, `faz`,
   `adiciona`) é mantido como digitado; só o negativo muda de forma (`não mexe` vira `não mexa`).
 - Quando o idioma em `/config` é português (`pt`, `pt-BR`, `Portuguese`, `português`, `Brazilian Portuguese`), o mod
   sempre escreve ele mesmo a linha da Observation, inclusive na correção só de ortografia. Outros idiomas dependem do
