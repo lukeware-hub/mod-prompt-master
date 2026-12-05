@@ -37,11 +37,28 @@ const MIN_CHECKED_TRIOS = 8
 const fence = (text: string) => text.replace(/<([\s\u200b]*\/?[\s\u200b]*)(draft|session|rewrite)(?=[\s>/]|$)/gi, '<\u200b$1$2')
 const unfence = (text: string) => text.replace(/<\u200b(?=[\s\u200b]*\/?[\s\u200b]*(?:draft|session|rewrite)(?:[\s>/]|$))/gi, '<')
 
+// The text with every fenced block (its ``` lines included) blanked to spaces of the same length, so a label
+// search skips pasted material and an index found in it still points into the original text.
+function unfenced(text: string) {
+  let inFence = false
+  return text
+    .split('\n')
+    .map(line => {
+      const isFence = line.trimStart().startsWith('```')
+      const hidden = inFence || isFence
+      if (isFence) {
+        inFence = !inFence
+      }
+      return hidden ? ' '.repeat(line.length) : line
+    })
+    .join('\n')
+}
+
 // The model's reply as text to send, or '' when it holds only spaces and invisible characters.
 // A preface the model wrote before the Context line (its reasoning) is dropped.
 function readReply(text: string) {
   const full = unfence(text).trim()
-  const reply = full.slice(full.match(CONTEXT_LABEL)?.index ?? 0).trim()
+  const reply = full.slice(unfenced(full).match(CONTEXT_LABEL)?.index ?? 0).trim()
   return /^[\s\u200b]*$/.test(reply) ? '' : reply
 }
 
@@ -398,7 +415,8 @@ const asksQuestion = (session: string) => (session.trimEnd().split('\n').at(-1) 
 function withTemplate(text: string, language: string, isAnswer = false) {
   const bare = withoutClosing(text)
   const core = bare.trim()
-  if (!core || (CONTEXT_LABEL.test(core) && GOAL_LABEL.test(core))) {
+  const labels = unfenced(core)
+  if (!core || (CONTEXT_LABEL.test(labels) && GOAL_LABEL.test(labels))) {
     return text
   }
   // The model's own closing line stays where it was.
@@ -408,7 +426,7 @@ function withTemplate(text: string, language: string, isAnswer = false) {
     : isPortuguese(language) ? PLAIN_CONTEXT_PT : PLAIN_CONTEXT
   const [first = '', ...rest] = core.split('\n')
   const body = rest.join('\n').trim()
-  if (GOAL_LABEL.test(core)) {
+  if (GOAL_LABEL.test(labels)) {
     return `Context: ${context}\n${core}${closing}`
   }
   if (CONTEXT_LABEL.test(first) && body) {
@@ -737,6 +755,10 @@ export const register: Register = on => {
     }
 
     const raw = isLukeVoice(e.origin) ? null : withoutRaw(e.text)
+    // `raw:` alone is sent as typed, never as an empty prompt.
+    if (raw !== null && !raw.trim()) {
+      return next(e)
+    }
     if (raw !== null) {
       remember($, e.text, raw)
       return next({ ...e, text: raw })
