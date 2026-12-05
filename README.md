@@ -3,7 +3,7 @@
 English | [Português](README.pt-BR.md)
 
 A Claude Code mod that rewrites each prompt you send into a clearer, more specific and more complete one, using the
-Sonnet model at medium effort, before the assistant reads it.
+Haiku 5.5 model at max effort, before the assistant reads it.
 
 It adds its own interface inside Claude: a **`✦ Prompt Master` button** in the prompt footer, beside the model picker (terminal and Claude
 Desktop), that turns rewriting on or off, and a status line while it works.
@@ -26,7 +26,7 @@ Desktop), that turns rewriting on or off, and a status line while it works.
 ## How it works
 
 1. You send a prompt. While rewriting is on, the status line shows `✦ Prompt Master: rewriting…`.
-2. The mod asks the Sonnet model (medium effort), through Claude Code's own model API, to rewrite the prompt into one
+2. The mod asks the Haiku 5.5 model (max effort), through Claude Code's own model API, to rewrite the prompt into one
    fixed template:
    - `Context:` a short summary of the draft.
    - `Goal:` the improved, corrected prompt. It always says what you want the assistant to do; the question itself
@@ -192,8 +192,8 @@ The mod is the same; only the plugin name changed. The command is still `/prompt
 
 ## Privacy and safety
 
-Each prompt you send, and up to 2000 tokens from the end of the assistant's last reply, is sent to the Sonnet model
-(medium effort) through Claude Code's own model API to be rewritten. Nothing is sent to any other service. Turn
+Each prompt you send, and up to 2000 tokens from the end of the assistant's last reply, is sent to the Haiku 5.5 model
+(max effort) through Claude Code's own model API to be rewritten. Nothing is sent to any other service. Turn
 rewriting off with the button or `/prompt-master` to stop it.
 
 ## Develop and test

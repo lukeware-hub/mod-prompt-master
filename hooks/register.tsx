@@ -5,8 +5,8 @@ import type { EngineInterface, Register } from 'claude-code'
 const isOn = atom({ plugin: 'mod-prompt-master', key: 'isOn' } as const, false)
 
 // Every call to the model uses this model and effort: the rewrite and the spelling-only fallback.
-const MODEL = 'sonnet'
-const EFFORT = 'medium'
+const MODEL = 'claude-haiku-5-5'
+const EFFORT = 'max'
 
 // The reply's token cap and time limit grow with the draft, so a long draft is rewritten whole.
 // The cap adds one token per character, the worst case for any script (Latin text needs about a quarter of that).

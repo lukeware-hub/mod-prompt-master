@@ -3,7 +3,7 @@
 [English](README.md) | Português
 
 Um mod do Claude Code que reescreve cada prompt que você envia num prompt mais claro, mais específico e mais
-completo, usando o modelo Sonnet com esforço médio, antes de o assistente ler.
+completo, usando o modelo Haiku 5.5 com esforço máximo, antes de o assistente ler.
 
 Ele coloca a sua própria interface dentro do Claude: um **botão `✦ Prompt Master`** no rodapé do prompt (terminal) ou
 no rodapé do prompt, ao lado do seletor de modelo (terminal e Claude Desktop), que liga e desliga a reescrita, e uma linha de estado
@@ -27,7 +27,7 @@ enquanto ele trabalha.
 ## Como funciona
 
 1. Você envia um prompt. Com a reescrita ligada, a linha de estado mostra `✦ Prompt Master: rewriting…`.
-2. O mod pede ao modelo Sonnet (esforço médio), pela API de modelo do próprio Claude Code, que reescreva o prompt num
+2. O mod pede ao modelo Haiku 5.5 (esforço máximo), pela API de modelo do próprio Claude Code, que reescreva o prompt num
    modelo fixo:
    - `Context:` um resumo curto do rascunho.
    - `Goal:` o prompt melhorado e corrigido. Ele sempre diz o que você quer que o assistente faça; a pergunta em si
@@ -197,8 +197,8 @@ O mod é o mesmo; só o nome do plugin mudou. O comando continua `/prompt-master
 
 ## Privacidade e segurança
 
-Cada prompt que você envia, e até 2000 tokens do fim da última resposta do assistente, vai ao modelo Sonnet (esforço
-médio), pela API de modelo do próprio Claude Code, para ser reescrito. Nada é enviado a nenhum outro serviço. Desligue
+Cada prompt que você envia, e até 2000 tokens do fim da última resposta do assistente, vai ao modelo Haiku 5.5 (esforço
+máximo), pela API de modelo do próprio Claude Code, para ser reescrito. Nada é enviado a nenhum outro serviço. Desligue
 a reescrita pelo botão ou por `/prompt-master` para parar.
 
 ## Desenvolver e testar
