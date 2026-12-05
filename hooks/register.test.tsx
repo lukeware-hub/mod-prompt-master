@@ -252,136 +252,6 @@ test('the footer keeps what is drawn beneath and adds the toggle', async ($, on)
 
 const BAND = { plugin: 'mod-prompt-master', component: 'AbovePrompt', props: { hasSurvey: false, isCollapsed: false } } as const
 
-test('on the desktop the toggle leaves the footer and has a row above the prompt', async ($, on) => {
-  on('ui.render', ($, e) => {
-    const { Box, Button } = $.ui.resolve(e)
-    return (
-      <Box>
-        <Button key="bug" label="Bug Fix: off" onPress={() => {}} />
-      </Box>
-    )
-  })
-
-  on('command.list', () => ({ value: [] }))
-
-  const footer = await $.ui.mount({ ...FOOTER, surface: 'desktop' })
-  expect((await footer.findAll({ type: 'Button' })).map(item => item.key)).toEqual(['bug'])
-  await footer.unmount()
-
-  const band = await $.ui.mount({ ...BAND, surface: 'desktop' } as any)
-  expect(await band.find({ type: 'Button', key: 'prompt-master-toggle' })).toBeDefined()
-  await band.unmount()
-})
-
-test('the row above the prompt stays away from the terminal and from a survey', async ($, on) => {
-  on('ui.render', ($, e) => {
-    const { Box } = $.ui.resolve(e)
-    return <Box />
-  })
-
-  const survey = await $.ui.mount({ ...BAND, props: { hasSurvey: true, isCollapsed: false }, surface: 'desktop' } as any)
-  expect(await survey.find({ type: 'Button', key: 'prompt-master-toggle' })).toBeUndefined()
-  await survey.unmount()
-
-  const terminal = await $.ui.mount({ ...BAND, surface: 'terminal' } as any)
-  expect(await terminal.find({ type: 'Button', key: 'prompt-master-toggle' })).toBeUndefined()
-  await terminal.unmount()
-})
-
-test('the toggle in the row above the prompt turns rewriting off and on', async ($, on) => {
-  on('ui.render', ($, e) => {
-    const { Box } = $.ui.resolve(e)
-    return <Box />
-  })
-  on('store.set', () => ({ value: undefined }))
-  engine(on)
-
-  const band = await $.ui.mount({ ...BAND, surface: 'desktop' } as any)
-  const label = async () => (await band.find({ type: 'Button', key: 'prompt-master-toggle' }))?.props.label
-
-  expect(await label()).toBe('✦ Prompt Master: on')
-  await band.press({ key: 'prompt-master-toggle' })
-  expect(await label()).toBe('✦ Prompt Master: off')
-  await band.unmount()
-})
-
-const MODE_COMMANDS = ['bug-fix-mode', 'image-inspect', 'luke-voice'].map(name => ({ name, description: '', source: 'plugin' as const }))
-
-test('the bar above the prompt shows every installed mode side by side, Prompt Master second', async ($, on) => {
-  on('ui.render', ($, e) => {
-    const { Box } = $.ui.resolve(e)
-    return <Box />
-  })
-  on('command.list', () => ({ value: MODE_COMMANDS }))
-
-  const band = await $.ui.mount({ ...BAND, surface: 'desktop' } as any)
-  expect((await band.findAll({ type: 'Button' })).map(item => item.props.label)).toEqual([
-    '🐞 Bug Fix: off',
-    '✦ Prompt Master: on',
-    '🔍 Image Inspect: off',
-    '✦ luke-voice: off',
-  ])
-  await band.unmount()
-})
-
-test("the bar shows another mode as on when that mod keeps isOn true", async ($, on) => {
-  on('ui.render', ($, e) => {
-    const { Box } = $.ui.resolve(e)
-    return <Box />
-  })
-  on('command.list', () => ({ value: MODE_COMMANDS }))
-  on('state.get', (_$, e: any, next: any) => (e.plugin === 'bug-fix-mode' ? { value: { value: true, version: 1 } } : next(e)))
-
-  const band = await $.ui.mount({ ...BAND, surface: 'desktop' } as any)
-  expect((await band.find({ type: 'Button', key: 'prompt-master-bar-bug-fix' }))?.props.label).toBe('🐞 Bug Fix: on')
-  await band.unmount()
-})
-
-test('a mode that is not installed is left out of the bar', async ($, on) => {
-  on('ui.render', ($, e) => {
-    const { Box } = $.ui.resolve(e)
-    return <Box />
-  })
-  on('command.list', () => ({ value: MODE_COMMANDS.slice(1, 2) }))
-
-  const band = await $.ui.mount({ ...BAND, surface: 'desktop' } as any)
-  expect((await band.findAll({ type: 'Button' })).map(item => item.key)).toEqual(['prompt-master-toggle', 'prompt-master-bar-image-inspect'])
-  await band.unmount()
-})
-
-test("a press on another mode's button runs that mod's command", async ($, on) => {
-  const ran: string[] = []
-  on('ui.render', ($, e) => {
-    const { Box } = $.ui.resolve(e)
-    return <Box />
-  })
-  on('command.list', () => ({ value: MODE_COMMANDS }))
-  on('command.run', (_, e) => (ran.push(e.command), { text: '' }))
-
-  const band = await $.ui.mount({ ...BAND, surface: 'desktop' } as any)
-  await band.press({ key: 'prompt-master-bar-bug-fix' })
-  await band.press({ key: 'prompt-master-bar-luke-voice' })
-  expect(ran).toEqual(['bug-fix-mode', 'luke-voice'])
-  await band.unmount()
-})
-
-test("on the desktop the other mods' own rows above the prompt are hidden", async ($, on) => {
-  on('ui.render', ($, e) => {
-    const { Box } = $.ui.resolve(e)
-    return <Box />
-  })
-  let kept: string[] = []
-  on('ui.render', { component: 'AbovePromptList' }, (_$, e) => {
-    kept = (e.props as any).rows.map((row: any) => row.plugin)
-    return { type: 'engine', ref: 0 } as any
-  })
-  const rows = ['mod-git-inspector', 'bug-fix-mode', 'mod-prompt-master', 'mod-image-inspect', 'luke-voice'].map(plugin => ({ plugin, tree: { type: 'Box' } }))
-
-  const list = await $.ui.mount({ plugin: 'mod-prompt-master', component: 'AbovePromptList', props: { rows, hasSurvey: false }, surface: 'desktop' } as any)
-  await list.unmount()
-  expect(kept).toEqual(['mod-git-inspector', 'mod-prompt-master'])
-})
-
 test('on the desktop the message bubble shows the rewrite that was sent, not the draft as typed', async ($, on) => {
   engine(on)
   let shown = ''
@@ -1126,10 +996,9 @@ test('the prompt says the user verbs are final and that a technical word is ambi
 
   await $.prompt.submit(PROMPT)
 
-  expect(systems[0]).toContain("THE USER'S VERBS ARE FINAL")
-  expect(systems[0]).toContain('Turning an informal imperative into a formal one is an error, not a fix')
-  expect(systems[0]).toContain('AMBIGUOUS WORDS: this applies only when the session itself is about a technical word')
-  expect(systems[0]).toContain('a technical word that does not fit the sentence is a mistyped common word and is fixed')
+  expect(systems[0]).toContain("Keep the user's own verbs and their form")
+  expect(systems[0]).toContain('when the session itself is about that technology and the sentence also fits it, keep the word as typed')
+  expect(systems[0]).toContain('is a typing mistake, so write the common word')
 })
 
 test('a negative imperative always takes the other form and a statement is not one', async ($, on) => {
@@ -1137,9 +1006,9 @@ test('a negative imperative always takes the other form and a statement is not o
 
   await $.prompt.submit(PROMPT)
 
-  expect(systems[0]).toContain('A NEGATIVE IMPERATIVE ALWAYS TAKES THE OTHER FORM')
-  expect(systems[0]).toContain('"não mexe", "não apaga", "não usa", "não faz" become "não mexa", "não apague", "não use", "não faça"')
-  expect(systems[0]).toContain('A statement is not an imperative and stays: "não precisa", "não pode"')
+  expect(systems[0]).toContain('não mexe becomes não mexa, não apaga becomes não apague')
+  expect(systems[0]).toContain('even when the other verbs of the sentence stay informal')
+  expect(systems[0]).toContain('"não precisa" or "não pode" is not an imperative and stays')
   expect(systems[0]).toContain('Não mexa no `a.ts`, só revisa ele.')
 })
 
@@ -1462,21 +1331,6 @@ test('an invisible character typed inside a tag comes back as typed', async ($, 
   expect(sent).toEqual([`${PLAIN}\nGoal: Explain <​/draft> ok.`])
 })
 
-test('the bar reads the state of each mode once', async ($, on) => {
-  on('ui.render', ($, e) => {
-    const { Box } = $.ui.resolve(e)
-    return <Box />
-  })
-  on('command.list', () => ({ value: MODE_COMMANDS }))
-  let reads = 0
-  on('state.get', (_$, e: any, next: any) => (e.plugin === 'bug-fix-mode' ? (reads++, { value: { value: true, version: 1 } }) : next(e)))
-
-  const band = await $.ui.mount({ ...BAND, surface: 'desktop' } as any)
-  expect(await band.find({ type: 'Button', key: 'prompt-master-bar-bug-fix' })).toBeDefined()
-  await band.unmount()
-  expect(reads).toBe(1)
-})
-
 test('e.g. and an ordinal in the draft are plain writing, so spelling them out costs one call', async ($, on) => {
   const { asked } = engine(on, 'Confere isso, por exemplo o login, e a segunda tela.')
 
@@ -1529,4 +1383,91 @@ test('a long draft after a question keeps the plain Context in the spelling fix'
   await $.prompt.submit({ ...PROMPT, text: long })
 
   expect(sent).toEqual([`${PLAIN_PT}\nGoal: ${long}\n${OBSERVATION}`])
+})
+
+test('on the desktop the toggle sits in the footer beside the model picker', async ($, on) => {
+  const ui = await $.ui.mount({ ...FOOTER, surface: 'desktop' })
+  expect(await ui.find({ type: 'Button', key: 'prompt-master-toggle' })).toBeDefined()
+  await ui.unmount()
+})
+
+test('a draft that orders something stays an order: the rewrite is told so, with the example', async ($, on) => {
+  const { systems } = engine(on)
+  await $.prompt.submit(PROMPT)
+  expect(systems[0]).toContain('An order stays an order')
+  expect(systems[0]).toContain('Goal: Agora teste com o Prompt Master ligado.')
+})
+
+test('in Portuguese the model is told to leave out the Observation line, which the code adds', async ($, on) => {
+  const { systems } = engine(on, 'Goal: x', { language: 'português' })
+  await $.prompt.submit(PROMPT)
+  expect(systems[0]).toContain('Write only the Context and Goal lines')
+  expect(systems[0]).not.toContain('Observation is always the same sentence')
+})
+
+test('the last check is told that an order stays an order', async ($, on) => {
+  const { systems } = engine(on, 'Goal: x y z w v u t s r q p o n m l k j i h g f e d c b a', {}, [], false, '', 'Goal: fix it.')
+  await $.prompt.submit({ ...PROMPT, text: 'fix it' })
+  const check = systems.find(s => s.startsWith('You check the rewrite')) ?? ''
+  expect(check).toContain('An order stays an order')
+})
+
+test('code names the draft wrote bare are put in backticks, with an example', async ($, on) => {
+  const { systems } = engine(on)
+  await $.prompt.submit(PROMPT)
+  expect(systems[0]).toContain('put each code name in backticks')
+  expect(systems[0]).toContain('Goal: Explica a diferença entre o `CORRECTOR` e o `VALIDATOR`.')
+})
+
+test('the last check does not count backticks added around a code name as a change', async ($, on) => {
+  const { systems } = engine(on, 'Goal: x y z w v u t s r q p o n m l k j i h g f e d c b a', {}, [], false, '', 'Goal: fix it.')
+  await $.prompt.submit({ ...PROMPT, text: 'fix it' })
+  const check = systems.find(s => s.startsWith('You check the rewrite')) ?? ''
+  expect(check).toContain('backticks added around a code name are not a change')
+})
+
+test('a status question whose subject the session does not hold invents no last request', async ($, on) => {
+  const { systems } = engine(on)
+  await $.prompt.submit(PROMPT)
+  expect(systems[0]).toContain('When the session does not hold that subject, Context names only what the draft asks')
+  expect(systems[0]).toContain('Context: O usuário pergunta se o bug do botão foi corrigido.')
+})
+
+test('a draft that only reports a failure keeps the report and gains only "Investiga a causa."', async ($, on) => {
+  const { systems } = engine(on)
+  await $.prompt.submit(PROMPT)
+  expect(systems[0]).toContain('A PROBLEM REPORT')
+  expect(systems[0]).toContain('Goal: O login trava quando aperto Enter. Investiga a causa.')
+  expect(systems[0]).toContain('a statement that reports no failure gains nothing')
+})
+
+test('a polite request becomes the informal imperative of its action', async ($, on) => {
+  const { systems } = engine(on)
+  await $.prompt.submit(PROMPT)
+  expect(systems[0]).toContain('A POLITE REQUEST')
+  expect(systems[0]).toContain('Goal: Abre o log de erros.')
+  expect(systems[0]).toContain('Not: Goal: Abra o log de erros.')
+})
+
+test('a short answer says it answers the last message, a question only when it asked one; Context and Goal spell a word alike', async ($, on) => {
+  const { systems } = engine(on)
+  await $.prompt.submit(PROMPT)
+  expect(systems[0]).toContain("answers the assistant's last message")
+  expect(systems[0]).toContain('Context and Goal spell the same corrected word the same way')
+})
+
+test('the last check accepts "Investiga a causa." on a report and the imperative of a polite request', async ($, on) => {
+  const { systems } = engine(on, 'Goal: x y z w v u t s r q p o n m l k j i h g f e d c b a', {}, [], false, '', 'Goal: fix it.')
+  await $.prompt.submit({ ...PROMPT, text: 'fix it' })
+  const check = systems.find(s => s.startsWith('You check the rewrite')) ?? ''
+  expect(check).toContain('"Investiga a causa." added to a draft that only reports a failure is not an addition')
+  expect(check).toContain('a polite request turned into the informal imperative of its action is not a verb change')
+})
+
+test('a preface the model writes before the Context line is dropped', async ($, on) => {
+  const preface = 'The draft is a polite request, so the rewrite is fine.\n\nContext: Pedido para deixar o botão azul.\nGoal: Deixa o botão azul.'
+  const { sent } = engine(on, 'Context: a\nGoal: b c d e f g h i j k l m n o p q r s t u v w x y z', {}, [], false, '', preface)
+  await $.prompt.submit({ ...PROMPT, text: 'podia deixar o botao azul?' })
+  expect(sent[0]).toStartWith('Context: Pedido para deixar o botão azul.')
+  expect(sent[0]).not.toContain('polite request')
 })

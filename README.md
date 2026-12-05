@@ -5,8 +5,8 @@ English | [Português](README.pt-BR.md)
 A Claude Code mod that rewrites each prompt you send into a clearer, more specific and more complete one, using the
 Sonnet model at medium effort, before the assistant reads it.
 
-It adds its own interface inside Claude: a **`✦ Prompt Master` button** in the prompt footer (terminal) or in a mode
-bar above the prompt box (Claude Desktop) that turns rewriting on or off, and a status line while it works.
+It adds its own interface inside Claude: a **`✦ Prompt Master` button** in the prompt footer, beside the model picker (terminal and Claude
+Desktop), that turns rewriting on or off, and a status line while it works.
 
 ## Contents
 
@@ -95,6 +95,17 @@ you should see `mod-prompt-master@mod-prompt-master`, status enabled. The `✦ P
   garbled draft, such as one dictated or typed fast, is read for the sentence you most likely meant and written
   plainly, without adding goals you did not ask for. A draft of one or two sentences gets a Goal of one or two
   sentences. When the meaning cannot be worked out safely, your own words are kept with only the writing fixed.
+- An order stays an order (`agora teste ligado` never becomes "the test is on"), and a statement stays a statement.
+- A question becomes the action that answers it (`como funciona o login?` becomes `Explica como funciona o login.`),
+  and a polite request becomes the action itself (`vc pode rodar os testes?` becomes `Roda os testes.`). A real
+  question about what is possible (`consegue ler PDF?`) becomes `Explica se consegue ler PDF.`
+- A draft that only reports a failure keeps the report and gains one sentence, `Investiga a causa.`: the only
+  action ever added. A draft that already asks for something, a question, or a statement that reports no failure
+  gains nothing.
+- A status question (`funcionou?`) becomes "check whether…", naming its subject from the last reply only when the
+  reply holds it; it never guesses a last request.
+- Code names get backticks even when you typed them bare (`withClosing`, `register.tsx`, `CORRECTOR`); plain
+  programming words (commit, branch, build, deploy, merge, push, bug, test) and quoted text stay as typed.
 - Programming words written in English (commit, branch, deploy, bug and so on) are only spell-fixed, never
   translated. Technical software words are kept when they fit the sentence or the last reply; one that looks like a
   typing or dictation mistake of a common word (`jar pode fazer` for `Já pode fazer`) is read from the context and
@@ -129,10 +140,8 @@ you should see `mod-prompt-master@mod-prompt-master`, status enabled. The `✦ P
 ## Where the button is
 
 - **Terminal:** the `✦ Prompt Master` button is in the prompt footer, at the right, next to the model.
-- **Claude Code Desktop:** a mode bar above the prompt box holds, side by side, the toggles of Bug Fix, Prompt
-  Master, Image Inspect and luke-voice, each one only when that mod is installed. A press on another mod's button runs
-  that mod's own command (`/bug-fix-mode`, `/image-inspect`, `/luke-voice`), and its on or off is read from that mod.
-  Those mods' own rows above the prompt are hidden there, and Prompt Master is not in the Desktop footer.
+- **Claude Code Desktop:** the same button, in the footer beside the model picker (for example `Opus 5.5 Baixo`).
+  The message bubble shows the rewritten prompt, the text Claude received.
 
 ## Update and uninstall
 
