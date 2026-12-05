@@ -1,5 +1,16 @@
 {
-  "name": "prompt-master",
-  "owner": { "name": "lukeware-hub" },
-  "plugins": [{ "name": "prompt-master", "source": "./" }]
+  "name": "mod-prompt-master",
+  "owner": {
+    "name": "lukeware-hub"
+  },
+  "plugins": [
+    {
+      "name": "mod-prompt-master",
+      "source": "./",
+      "version": "0.10.0"
+    }
+  ],
+  "metadata": {
+    "description": "mod-prompt-master: Rewrites each prompt into a clearer, structured one before sending; toggle button above the prompt."
+  }
 }

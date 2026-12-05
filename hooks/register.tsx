@@ -1,7 +1,7 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
-const isOn = atom({ plugin: 'prompt-master', key: 'isOn' } as const, true)
+const isOn = atom({ plugin: 'mod-prompt-master', key: 'isOn' } as const, true)
 
 // Every call to the model uses this model and effort: the rewrite and the spelling-only fallback.
 const MODEL = 'sonnet'
@@ -216,9 +216,9 @@ Output only the final text: no preface, no explanation, no quotes, no code fence
 // toggle in one row and hides the other mods' own rows. Each button runs that mod's slash command, which toggles it,
 // and shows the on or off the mod keeps under its isOn state. A mod whose command is not installed is left out.
 const bugFixOn = { plugin: 'bug-fix-mode', key: 'isOn' } as const
-const imageInspectOn = { plugin: 'image-inspect', key: 'isOn' } as const
+const imageInspectOn = { plugin: 'mod-image-inspect', key: 'isOn' } as const
 const lukeVoiceOn = { plugin: 'luke-voice', key: 'isOn' } as const
-const BAR_PLUGINS = ['bug-fix-mode', 'prompt-master', 'image-inspect', 'luke-voice']
+const BAR_PLUGINS = ['bug-fix-mode', 'mod-prompt-master', 'mod-image-inspect', 'luke-voice']
 
 async function toggle($: EngineInterface) {
   await update($, isOn, v => !v)
@@ -728,6 +728,6 @@ export const register: Register = on => {
   // During a survey the bar is not drawn, so the other mods' rows stay.
   on('ui.render', { component: 'AbovePromptList' }, async ($, e, next) => {
     if (e.surface !== 'desktop' || e.props.hasSurvey) return next(e)
-    return next({ ...e, props: { ...e.props, rows: e.props.rows.filter(row => row.plugin === 'prompt-master' || !BAR_PLUGINS.includes(row.plugin)) } })
+    return next({ ...e, props: { ...e.props, rows: e.props.rows.filter(row => row.plugin === 'mod-prompt-master' || !BAR_PLUGINS.includes(row.plugin)) } })
   })
 }

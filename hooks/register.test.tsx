@@ -10,7 +10,7 @@ const PROMPT = {
   origin: { kind: 'composer' },
 } as const satisfies Args<'prompt.submit'>
 
-const FOOTER = { plugin: 'prompt-master', component: 'SessionMode', props: { modes: [] } } as const
+const FOOTER = { plugin: 'mod-prompt-master', component: 'SessionMode', props: { modes: [] } } as const
 
 const COMMANDS = [
   { name: 'impeccable', description: '', source: 'plugin' },
@@ -250,7 +250,7 @@ test('the footer keeps what is drawn beneath and adds the toggle', async ($, on)
   await ui.unmount()
 })
 
-const BAND = { plugin: 'prompt-master', component: 'AbovePrompt', props: { hasSurvey: false, isCollapsed: false } } as const
+const BAND = { plugin: 'mod-prompt-master', component: 'AbovePrompt', props: { hasSurvey: false, isCollapsed: false } } as const
 
 test('on the desktop the toggle leaves the footer and has a row above the prompt', async ($, on) => {
   on('ui.render', ($, e) => {
@@ -375,11 +375,11 @@ test("on the desktop the other mods' own rows above the prompt are hidden", asyn
     kept = (e.props as any).rows.map((row: any) => row.plugin)
     return { type: 'engine', ref: 0 } as any
   })
-  const rows = ['git-inspector', 'bug-fix-mode', 'prompt-master', 'image-inspect', 'luke-voice'].map(plugin => ({ plugin, tree: { type: 'Box' } }))
+  const rows = ['mod-git-inspector', 'bug-fix-mode', 'mod-prompt-master', 'mod-image-inspect', 'luke-voice'].map(plugin => ({ plugin, tree: { type: 'Box' } }))
 
-  const list = await $.ui.mount({ plugin: 'prompt-master', component: 'AbovePromptList', props: { rows, hasSurvey: false }, surface: 'desktop' } as any)
+  const list = await $.ui.mount({ plugin: 'mod-prompt-master', component: 'AbovePromptList', props: { rows, hasSurvey: false }, surface: 'desktop' } as any)
   await list.unmount()
-  expect(kept).toEqual(['git-inspector', 'prompt-master'])
+  expect(kept).toEqual(['mod-git-inspector', 'mod-prompt-master'])
 })
 
 test('on the desktop the message bubble shows the rewrite that was sent, not the draft as typed', async ($, on) => {
@@ -394,9 +394,9 @@ test('on the desktop the message bubble shows the rewrite that was sent, not the
   await $.prompt.submit(PROMPT)
 
   const props = { text: PROMPT.text, origin: PROMPT.origin, isExpanded: true }
-  const desktop = await $.ui.mount({ plugin: 'prompt-master', component: 'UserMessage', props, surface: 'desktop' } as any)
+  const desktop = await $.ui.mount({ plugin: 'mod-prompt-master', component: 'UserMessage', props, surface: 'desktop' } as any)
   await desktop.unmount()
-  const terminal = await $.ui.mount({ plugin: 'prompt-master', component: 'UserMessage', props, surface: 'terminal' } as any)
+  const terminal = await $.ui.mount({ plugin: 'mod-prompt-master', component: 'UserMessage', props, surface: 'terminal' } as any)
   await terminal.unmount()
 
   expect(shown).toBe(`${PLAIN}\nGoal: fix the login bug in auth.ts.`)
@@ -1445,10 +1445,10 @@ test('a survey leaves the other mods rows above the prompt in place', async ($, 
     kept = (e.props as any).rows.map((row: any) => row.plugin)
     return { type: 'engine', ref: 0 } as any
   })
-  const plugins = ['git-inspector', 'bug-fix-mode', 'prompt-master', 'image-inspect', 'luke-voice']
+  const plugins = ['mod-git-inspector', 'bug-fix-mode', 'mod-prompt-master', 'mod-image-inspect', 'luke-voice']
   const rows = plugins.map(plugin => ({ plugin, tree: { type: 'Box' } }))
 
-  const list = await $.ui.mount({ plugin: 'prompt-master', component: 'AbovePromptList', props: { rows, hasSurvey: true }, surface: 'desktop' } as any)
+  const list = await $.ui.mount({ plugin: 'mod-prompt-master', component: 'AbovePromptList', props: { rows, hasSurvey: true }, surface: 'desktop' } as any)
   await list.unmount()
   expect(kept).toEqual(plugins)
 })

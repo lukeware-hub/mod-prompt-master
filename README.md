@@ -1,86 +1,193 @@
-# Prompt Master
+# mod-prompt-master
 
-Rewrites each prompt you send into a clearer, more specific and more complete one, using the Sonnet model at medium effort, before the assistant reads it.
+English | [Português](README.pt-BR.md)
 
-Every rewritten prompt, short or long, follows one fixed template: `Context:` (a short summary of the draft), `Goal:` (the improved, corrected prompt; it always says what you want the assistant to do, and the question itself is never printed and Goal is never a question; a question like "what exactly is the `line` field?" becomes "Explain what exactly the `line` field is", and "was the problem solved?" becomes the action of investigating it, with Context naming what it refers to) and `Observation:` (a fixed sentence asking the assistant to read the code and context first and then ask any needed question as multiple choice, with one recommended option and the reason, in simple words). It is written in the Language set in `/config` (for example `pt-BR`), with correct accents, or in your draft's language when none is set. It keeps your intent and never invents facts, files or requirements. The `Context:` and `Goal:` lines are never left out: when a reply comes without them, or only your spelling was fixed, the plugin adds them itself in code (your text becomes the Goal). If the rewrite fails or takes too long, your original prompt is sent as typed.
+A Claude Code mod that rewrites each prompt you send into a clearer, more specific and more complete one, using the
+Sonnet model at medium effort, before the assistant reads it.
 
-## Use
+It adds its own interface inside Claude: a **`✦ Prompt Master` button** in the prompt footer (terminal) or in a mode
+bar above the prompt box (Claude Desktop) that turns rewriting on or off, and a status line while it works.
 
-- A `✦ Prompt Master` button sits in the prompt footer. Click it to turn rewriting on or off.
-- The command `/prompt-master` does the same.
-- What you say to luke-voice (the voice assistant) is rewritten too, on the terminal as well, while rewriting is on: the tasks it starts as subagents, the notes it adds to Claude's running turn and the prompts it submits. luke-voice marks where your spoken words start and end (`<user-speech>` and `</user-speech>`), and only those words are rewritten; its own lines around them stay as written. The marks are always taken out before Claude reads the prompt: when rewriting is off or the rewrite fails, your words are sent as spoken. Prompts, subagents and notes from any other plugin are sent as they are.
-- To understand short replies such as "yes" or "continue", it also reads up to 2000 tokens from the end of the assistant's last reply; it uses them only to make your words clear, never to add requests. If the Goal of a rewrite (about ten words or more) repeats three or more three-word runs from that reply that you did not type, it is dropped and your prompt is sent as typed, with a toast saying so.
-- Spelling, accents, grammar and punctuation are always fixed, in every prompt, short or long; code, paths, names, commands and quoted text stay as typed. When a rewrite is dropped (it repeated the conversation, came back cut short, or the API refused it), a second quick call fixes only the writing and that is sent, with a toast saying so (a short reply to a question the assistant asked gets the Context "The user answers the assistant's question", in your language); if that fails too, or the rewrite timed out, the prompt is sent as typed.
-- Fixes never change meaning: the model first identifies what each sentence says (who does what, negation, condition, tense, quantity), then fixes only the writing, and undoes any change that would alter that meaning. A garbled draft, such as one dictated or typed fast, is read for the sentence you most likely meant and written plainly, without adding goals you did not ask for. A draft of one or two sentences gets a Goal of one or two sentences. When the meaning cannot be worked out safely, your own words are kept with only the writing fixed.
-- Programming words written in English (commit, branch, deploy, bug and so on) are only spell-fixed, never translated.
-- The labels `Context`, `Goal` and `Observation` are always in English, whatever the language of the prompt. The Observation sentence is the same every time; in another language the model writes it with the same meaning. An informal imperative you typed (`roda`, `faz`, `adiciona`) is kept as typed and never swapped for another verb; only a negative one changes form (`não mexe` becomes `não mexa`).
-- Technical software words (`jar`, `commit`, `branch`, `hook`, `build` and so on) are kept when they fit the sentence or the last reply. One that does not fit but looks like a typing or dictation mistake of a common word (`jar pode fazer` for `Já pode fazer`) is read from the context and fixed; when the last reply itself is about that word and the sentence fits it, your word is kept as typed. Every sentence starts with a capital letter, except one that starts with code, a path, a command or a name.
-- Last check: when a rewrite of a short draft lost a word or gained too many, or changed a word of code (in backticks, `file.ts`, camelCase), it is read once more against the draft and fixed, with the same model, shown as `✦ Prompt Master: checking…`. Most prompts cost one call only; if the check fails, only the writing is fixed.
-- The spelling-only fix also reads the end of the last reply, only to understand which word you meant.
-- When the Language in `/config` is Portuguese (`pt`, `pt-BR`, `Portuguese`, `português`, `Brazilian Portuguese`), the plugin always writes the Observation line itself (replacing the model's wording), including in the spelling-only fallback. Other languages rely on the model.
-- Every prompt is rewritten, short or long; only empty prompts and the commands built into Claude Code are left as typed. This works the same in the terminal and in Claude Desktop: a prompt sent from the app is treated as yours, while scheduled, background and other-session prompts and `claude -p` runs are left as typed.
-- After a skill or plugin command, such as `/impeccable`, only the text is rewritten; the command lines stay as typed.
-- The rewrite's token cap and time limit grow with the prompt's length, so a long paste is rewritten whole. If the rewrite still comes back cut short, the prompt is sent as typed, with a toast saying so.
-- While a prompt is being rewritten, the status line shows `✦ Prompt Master: rewriting…`.
-- Your on or off choice is saved and stays the same in new sessions.
+## Contents
 
-## Where the button is
+- [How it works](#how-it-works)
+- [Requirements](#requirements)
+- [Install](#install)
+- [Use it](#use-it)
+- [What it does to a prompt](#what-it-does-to-a-prompt)
+- [Where the button is](#where-the-button-is)
+- [Update and uninstall](#update-and-uninstall)
+- [Renamed from prompt-master](#renamed-from-prompt-master)
+- [Limits](#limits)
+- [Privacy and safety](#privacy-and-safety)
+- [Develop and test](#develop-and-test)
+- [License](#license)
 
-- Terminal: the `✦ Prompt Master` button is in the prompt footer, at the right, next to the model.
-- Claude Code Desktop: a mode bar above the prompt box holds, side by side, the toggles of Bug Fix, Prompt Master, Image Inspect and luke-voice, each one only when that mod is installed. A press on another mod's button runs that mod's own command (`/bug-fix-mode`, `/image-inspect`, `/luke-voice`), and its on or off is read from that mod. Those mods' own rows above the prompt are hidden there, and Prompt Master is not in the Desktop footer.
-- Claude Desktop has other screens, **Chat** and **Cowork**, that do not run Claude Code plugins, so the plugin does not appear there. Open a session on the **Code** tab to use it.
+## How it works
+
+1. You send a prompt. While rewriting is on, the status line shows `✦ Prompt Master: rewriting…`.
+2. The mod asks the Sonnet model (medium effort), through Claude Code's own model API, to rewrite the prompt into one
+   fixed template:
+   - `Context:` a short summary of the draft.
+   - `Goal:` the improved, corrected prompt. It always says what you want the assistant to do; the question itself
+     is never printed and Goal is never a question. A question like "what exactly is the `line` field?" becomes
+     "Explain what exactly the `line` field is".
+   - `Observation:` a fixed sentence asking the assistant to read the code and context first and then ask any needed
+     question as multiple choice, with one recommended option and the reason, in simple words.
+3. The assistant reads the rewritten prompt. If the rewrite fails or takes too long, your original prompt is sent as
+   typed.
+
+The text is written in the Language set in `/config` (for example `pt-BR`), with correct accents, or in your draft's
+language when none is set. It keeps your intent and never invents facts, files or requirements. The `Context:` and
+`Goal:` lines are never left out: when a reply comes without them, or only your spelling was fixed, the mod adds
+them itself in code (your text becomes the Goal).
+
+## Requirements
+
+- Claude Code installed. No other tool is needed.
+- On Claude Desktop, use the **Code** tab. **Chat** and **Cowork** do not run Claude Code plugins.
 
 ## Install
 
-You need Claude Code installed. Pick your app:
-
-| App | Quick start |
-| --- | --- |
-| Claude Code terminal | `/plugin install prompt-master --marketplace lukeware-hub/prompt-master` |
-| Claude Desktop | **Code** tab → **+** → **Plugins** → **Add marketplace** → `lukeware-hub/prompt-master` |
-
-### Claude Code terminal
-
-1. Open Claude Code and type at the prompt:
-
-   ```
-   /plugin install prompt-master --marketplace lukeware-hub/prompt-master
-   ```
-
-2. Answer `y` to add the marketplace.
-3. Press Enter to install for your user (all your projects).
-4. Done: the `✦ Prompt Master` button appears in the prompt footer. If it does not show up, restart the Claude Code session.
-
-From a shell, the same in one line. It adds the marketplace to your user settings without asking first:
+**Option A: inside Claude Code** (type these in the chat box):
 
 ```
-claude plugin install prompt-master --marketplace lukeware-hub/prompt-master
+/plugin marketplace add lukeware-hub/mod-prompt-master
+/plugin install mod-prompt-master@mod-prompt-master
 ```
 
-### Claude Desktop
-
-1. Open the **Code** tab. **Chat** and **Cowork** do not run plugins.
-2. Click **+** next to the prompt box, then **Plugins**.
-3. Click **Add marketplace**, type `lukeware-hub/prompt-master`, then click **Add plugin**.
-4. Done: the `✦ Prompt Master` toggle appears in the mode bar above the prompt box. If it does not show up, restart the app.
-
-If you are in the same organization as the author, the plugin is also in your organization's library: open [this link](https://claude.ai/customize/plugins/plugin_01EaBSM5o94XnJjkhfdMdxrR) and add it from there.
-
-### Update
-
-- Terminal: `claude plugin update prompt-master`, then restart Claude Code.
-- Desktop: restart the app after a new version is published.
-
-## Privacy
-
-Each prompt you send, and up to 2000 tokens from the end of the assistant's last reply, is sent to the Sonnet model (medium effort) through Claude Code's own model API to be rewritten. Nothing is sent to any other service. Turn rewriting off with the button or `/prompt-master` to stop it.
-
-## Uninstall
+**Option B: from a terminal:**
 
 ```
-/plugin uninstall prompt-master
+claude plugin marketplace add lukeware-hub/mod-prompt-master
+claude plugin install mod-prompt-master@mod-prompt-master
 ```
+
+**Option C: ask Claude.** Say: "install the mod-prompt-master plugin from the lukeware-hub/mod-prompt-master
+marketplace". Claude runs the commands of option B.
+
+In Claude Desktop you can also open the **Code** tab, click **+** next to the prompt box, then **Plugins**, **Add
+marketplace**, type `lukeware-hub/mod-prompt-master`, then **Add plugin**.
+
+Then **start a new session** (restart the app on Desktop) so the mod is loaded. Check it with `claude plugin list`:
+you should see `mod-prompt-master@mod-prompt-master`, status enabled. The `✦ Prompt Master` button appears.
+
+## Use it
+
+| you do | what happens |
+|--------|--------------|
+| Click `✦ Prompt Master` | rewriting turns on or off; the choice is saved for new sessions |
+| `/prompt-master` | the same toggle as the button |
+| Send a prompt with rewriting on | the status line shows `✦ Prompt Master: rewriting…`, then the assistant gets the Context, Goal and Observation version |
+| Send a rewrite that needs a second look | the status line shows `✦ Prompt Master: checking…` |
+| Send a prompt and the rewrite is dropped | a toast says why; a quick call fixes only the spelling and `✦ Prompt Master: fixing spelling…` shows while it runs |
+| Send a short reply such as "yes" or "continue" | it is read together with the end of the assistant's last reply, so the Goal is clear |
+
+## What it does to a prompt
+
+- Every prompt is rewritten, short or long; only empty prompts and the commands built into Claude Code are left as
+  typed. After a skill or plugin command, such as `/impeccable`, only the text is rewritten; the command lines stay
+  as typed.
+- Spelling, accents, grammar and punctuation are always fixed. Code, paths, names, commands and quoted text stay as
+  typed. Every sentence starts with a capital letter, except one that starts with code, a path, a command or a name.
+- Fixes never change meaning: the model first identifies what each sentence says (who does what, negation,
+  condition, tense, quantity), then fixes only the writing, and undoes any change that would alter that meaning. A
+  garbled draft, such as one dictated or typed fast, is read for the sentence you most likely meant and written
+  plainly, without adding goals you did not ask for. A draft of one or two sentences gets a Goal of one or two
+  sentences. When the meaning cannot be worked out safely, your own words are kept with only the writing fixed.
+- Programming words written in English (commit, branch, deploy, bug and so on) are only spell-fixed, never
+  translated. Technical software words are kept when they fit the sentence or the last reply; one that looks like a
+  typing or dictation mistake of a common word (`jar pode fazer` for `Já pode fazer`) is read from the context and
+  fixed.
+- The labels `Context`, `Goal` and `Observation` are always in English. The Observation sentence is the same every
+  time; in another language the model writes it with the same meaning. An informal imperative you typed (`roda`,
+  `faz`, `adiciona`) is kept as typed; only a negative one changes form (`não mexe` becomes `não mexa`).
+- When the Language in `/config` is Portuguese (`pt`, `pt-BR`, `Portuguese`, `português`, `Brazilian Portuguese`),
+  the mod always writes the Observation line itself, including in the spelling-only fallback. Other languages rely on
+  the model.
+- To understand short replies, it reads up to 2000 tokens from the end of the assistant's last reply and uses them
+  only to make your words clear, never to add requests. If the Goal of a rewrite (about ten words or more) repeats
+  three or more three-word runs from that reply that you did not type, it is dropped and your prompt is sent as
+  typed, with a toast saying so.
+- When a rewrite is dropped (it repeated the conversation, came back cut short, or the API refused it), a second
+  quick call fixes only the writing and that is sent, with a toast saying so. A short reply to a question the
+  assistant asked gets the Context "The user answers the assistant's question", in your language. If that fails too,
+  or the rewrite timed out, the prompt is sent as typed.
+- Last check: when a rewrite of a short draft lost a word or gained too many, or changed a word of code (in
+  backticks, `file.ts`, camelCase), it is read once more against the draft and fixed, with the same model. Most
+  prompts cost one call only; if the check fails, only the writing is fixed.
+- The rewrite's token cap and time limit grow with the prompt's length, so a long paste is rewritten whole. If the
+  rewrite still comes back cut short, the prompt is sent as typed, with a toast saying so.
+- It also rewrites what you say to luke-voice (the voice assistant), on the terminal as well, while rewriting is on:
+  the tasks it starts as subagents, the notes it adds to Claude's running turn and the prompts it submits.
+  luke-voice marks where your spoken words start and end (`<user-speech>` and `</user-speech>`), and only those words
+  are rewritten. The marks are always taken out before Claude reads the prompt: when rewriting is off or the rewrite
+  fails, your words are sent as spoken. Prompts, subagents and notes from any other plugin are sent as they are.
+- It works the same in the terminal and in Claude Desktop: a prompt sent from the app is treated as yours, while
+  scheduled, background and other-session prompts and `claude -p` runs are left as typed.
+
+## Where the button is
+
+- **Terminal:** the `✦ Prompt Master` button is in the prompt footer, at the right, next to the model.
+- **Claude Code Desktop:** a mode bar above the prompt box holds, side by side, the toggles of Bug Fix, Prompt
+  Master, Image Inspect and luke-voice, each one only when that mod is installed. A press on another mod's button runs
+  that mod's own command (`/bug-fix-mode`, `/image-inspect`, `/luke-voice`), and its on or off is read from that mod.
+  Those mods' own rows above the prompt are hidden there, and Prompt Master is not in the Desktop footer.
+
+## Update and uninstall
+
+Update (then start a new session):
+
+```
+claude plugin marketplace update mod-prompt-master
+claude plugin update mod-prompt-master@mod-prompt-master
+```
+
+Uninstall:
+
+```
+claude plugin uninstall mod-prompt-master@mod-prompt-master
+claude plugin marketplace remove mod-prompt-master
+```
+
+See the [release notes](https://github.com/lukeware-hub/mod-prompt-master/releases) for what each version changed.
+
+## Renamed from prompt-master
+
+Until 0.9.32 this plugin was `prompt-master`. If you installed it under that name, remove the old install, then
+install again with the commands above:
+
+```
+claude plugin uninstall prompt-master@prompt-master
+claude plugin marketplace remove prompt-master
+```
+
+The mod is the same; only the plugin name changed. The command is still `/prompt-master`.
+
+## Limits
+
+- A prompt is always sent: if the rewrite fails, times out or is dropped, it goes as typed (or with only the writing
+  fixed).
+- It does not run on the Chat and Cowork screens of Claude Desktop.
+- The rewrite adds one model call per prompt (two when the last check runs).
+
+## Privacy and safety
+
+Each prompt you send, and up to 2000 tokens from the end of the assistant's last reply, is sent to the Sonnet model
+(medium effort) through Claude Code's own model API to be rewritten. Nothing is sent to any other service. Turn
+rewriting off with the button or `/prompt-master` to stop it.
+
+## Develop and test
+
+```
+claude plugin validate .
+claude plugin test .
+claude --plugin-dir .
+```
+
+The tests are in `hooks/register.test.tsx`. `scripts/publish-org.sh` prepares the folder that is uploaded to the
+organization library on claude.ai (`prepare` and `clean`); see the comments at its top.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+[MIT](LICENSE)
