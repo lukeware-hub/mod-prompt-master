@@ -1615,3 +1615,31 @@ test('a luke-voice prompt that starts with raw: keeps the prefix', async ($, on)
   await $.prompt.submit({ ...PROMPT, text: `raw: ${SPEECH_OPEN}x${SPEECH_CLOSE}`, origin: { kind: 'plugin', name: 'luke-voice' } })
   expect(sent[0]?.startsWith('raw: ')).toBe(true)
 })
+
+test('a draft with several actions is told to list them as numbered steps, in order', async ($, on) => {
+  const { systems } = engine(on)
+  await $.prompt.submit(PROMPT)
+  expect(systems[0]).toContain("lists them as numbered steps, in the user's order")
+  expect(systems[0]).toContain('copied verbatim into a fenced code block after the request')
+})
+
+test('the last check accepts numbered steps and a fenced block as no change', async ($, on) => {
+  const { systems } = engine(on, 'Pode fazer.', {}, [], false, '', 'Já pode fazer.')
+  await $.prompt.submit({ ...PROMPT, text: 'jar pode fazer' })
+  expect(systems[1]).toContain('numbered steps')
+  expect(systems[1]).toContain('fenced code block')
+})
+
+test('lines inside a fenced block are never relabeled', async ($, on) => {
+  const reply = 'Context: Erro no build.\nGoal: Corrigir o erro abaixo.\n```\nContext: build\nGoal: compile\n```'
+  const { sent } = engine(on, reply)
+  await $.prompt.submit(PROMPT)
+  expect(sent).toEqual(['Context: Erro no build.\n\nGoal: Corrigir o erro abaixo.\n```\nContext: build\nGoal: compile\n```'])
+})
+
+test('in Portuguese the Observation line goes after a fenced block, not inside it', async ($, on) => {
+  const reply = 'Context: Erro.\nGoal: Explicar o erro abaixo.\n```\nfalhou?\n```'
+  const { sent } = engine(on, reply, { language: 'pt-BR' })
+  await $.prompt.submit({ ...PROMPT, text: 'explica esse erro' })
+  expect(sent[0]).toMatch(/```\n\nObservação: /)
+})
