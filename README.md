@@ -104,6 +104,10 @@ you should see `mod-prompt-master@mod-prompt-master`, status enabled. The `✦ P
   gains nothing.
 - A status question (`funcionou?`) becomes "check whether…", naming its subject from the last reply only when the
   reply holds it; it never guesses a last request.
+- A code request (a verb such as fix, add, refactor, review, corrige, cria, refatora, muda, revisa) also gets
+  Karpathy's coding guidelines in one sentence after the Observation, in Portuguese: "Antes de codar, diga suas
+  suposições; faça o mínimo, mexa só no necessário e defina como verificar o resultado." Questions, explanations,
+  problem reports, "roda os testes" and short answers do not. Detected in code, so it costs no extra call.
 - Code names get backticks even when you typed them bare (`withClosing`, `register.tsx`, `CORRECTOR`); plain
   programming words (commit, branch, build, deploy, merge, push, bug, test) and quoted text stay as typed.
 - Programming words written in English (commit, branch, deploy, bug and so on) are only spell-fixed, never

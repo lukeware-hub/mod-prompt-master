@@ -296,9 +296,22 @@ function closingLine(text: string) {
 }
 
 // In Portuguese the output always ends with the fixed Observation line: the model's own closing, if any, is replaced.
-function withClosing(text: string, language: string) {
-  return text && isPortuguese(language) ? `${withoutClosing(text).trimEnd()}\nObservation: ${CLOSING_PT}` : text
+function withClosing(text: string, language: string, draft = '') {
+  const rule = isCodeTask(draft) ? ` ${CODING_RULE_PT}` : ''
+  return text && isPortuguese(language) ? `${withoutClosing(text).trimEnd()}\nObservation: ${CLOSING_PT}${rule}` : text
 }
+
+// The coding rule (Karpathy's guidelines in one sentence), added after the Observation sentence in Portuguese
+// only when the draft asks for code to be written, changed or reviewed.
+const CODING_RULE_PT =
+  'Antes de codar, diga suas suposições; faça o mínimo, mexa só no necessário e defina como verificar o resultado.'
+
+// A verb that asks for code to be written, changed or reviewed, in Portuguese or English, at the start of a word.
+// A question, an explanation or a status check has none of these, so it gets no coding rule.
+const CODE_VERB =
+  /(?<![\p{L}\p{N}])(?:corrig|consert|implement|refator|adicion|acrescent|cri[ae]r?(?![\p{L}])|mud[ae]r?(?![\p{L}])|alter[ae]|remov|apag[au]e?|ajust|escrev|reescrev|otimiz|simplific|revis[ae]|fix(?:es|ed|ing)?(?![\p{L}])|refactor|add(?:s|ed|ing)?(?![\p{L}])|creat|chang|delet|updat|rewrit|optimi[sz]|simplif|review)/iu
+
+const isCodeTask = (draft: string) => CODE_VERB.test(draft)
 
 // Context and Goal are labels at the start of a line, in any case, with or without markdown marks.
 const CONTEXT_LABEL = /^[^\S\n]*(?:[#>-]+[^\S\n]*)?\**Context\**[^\S\n]*:/im
@@ -340,8 +353,8 @@ function withTemplate(text: string, language: string, isAnswer = false) {
 }
 
 // The finished output: the template lines first, then the fixed Observation line in Portuguese.
-const finish = (text: string, language: string, isAnswer = false) =>
-  present(withClosing(withTemplate(text, language, isAnswer), language), language)
+const finish = (text: string, language: string, isAnswer = false, draft = '') =>
+  present(withClosing(withTemplate(text, language, isAnswer), language, draft), language)
 
 // The labels in the /config Language. The model always writes them in English, which the checks above read;
 // they are translated only here, last. A language not listed, or none set, keeps the English labels.
@@ -520,7 +533,7 @@ async function rewrite($: EngineInterface, text: string) {
       }
       better = checked
     }
-    return finish(better, language)
+    return finish(better, language, false, text)
   } finally {
     $.ui.status(undefined)
   }
@@ -546,7 +559,7 @@ async function fallback($: EngineInterface, text: string, why: string, language:
   const fixed = await correct($, text, context)
   $.ui.toast(`Prompt Master: ${why}, so ${fixed ? 'only the spelling and grammar were fixed' : 'the prompt was sent as typed'}`)
   // A short draft after a question is an answer to it, so its Context says so.
-  return finish(fixed, language, wordsOf(text).length <= SHORT_DRAFT_WORDS && asksQuestion(context))
+  return finish(fixed, language, wordsOf(text).length <= SHORT_DRAFT_WORDS && asksQuestion(context), text)
 }
 
 // The rewrite of any text, short or long; '' when the plugin is off or there is no text.
