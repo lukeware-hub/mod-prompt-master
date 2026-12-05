@@ -3,7 +3,7 @@
 [English](README.md) | Português
 
 Um mod do Claude Code que reescreve cada prompt que você envia num prompt mais claro, mais específico e mais
-completo, usando o modelo Sonnet com esforço médio, antes de o assistente ler.
+completo, usando o modelo Haiku 5.5 com esforço máximo, antes de o assistente ler.
 
 Ele coloca a sua própria interface dentro do Claude: um **botão `✦ Prompt Master`** no rodapé do prompt (terminal) ou
 no rodapé do prompt, ao lado do seletor de modelo (terminal e Claude Desktop), que liga e desliga a reescrita, e uma linha de estado
@@ -27,7 +27,7 @@ enquanto ele trabalha.
 ## Como funciona
 
 1. Você envia um prompt. Com a reescrita ligada, a linha de estado mostra `✦ Prompt Master: rewriting…`.
-2. O mod pede ao modelo Sonnet (esforço médio), pela API de modelo do próprio Claude Code, que reescreva o prompt num
+2. O mod pede ao modelo Haiku 5.5 (esforço máximo), pela API de modelo do próprio Claude Code, que reescreva o prompt num
    modelo fixo:
    - `Context:` um resumo curto do rascunho.
    - `Goal:` o prompt melhorado e corrigido. Ele sempre diz o que você quer que o assistente faça; a pergunta em si
@@ -79,6 +79,7 @@ Depois **abra uma sessão nova** (reinicie o app no Desktop) para o mod carregar
 |----------|----------------|
 | Clica em `✦ Prompt Master` | a reescrita liga ou desliga só nesta sessão; toda sessão nova, inclusive a primeira, começa desligada |
 | `/prompt-master` | o mesmo liga e desliga do botão |
+| Começa um prompt com `raw:` | ele é enviado como foi digitado, sem o prefixo e sem chamar o modelo, mesmo com a reescrita ligada |
 | Envia um prompt com a reescrita ligada | a linha de estado mostra `✦ Prompt Master: rewriting…` e o assistente recebe a versão com Context, Goal e Observation |
 | Envia uma reescrita que precisa de uma segunda olhada | a linha de estado mostra `✦ Prompt Master: checking…` |
 | Envia um prompt e a reescrita é descartada | um aviso diz o motivo; uma chamada rápida corrige só a ortografia e `✦ Prompt Master: fixing spelling…` aparece enquanto ela roda |
@@ -111,6 +112,9 @@ Depois **abra uma sessão nova** (reinicie o app no Desktop) para o mod carregar
   suposições; faça o mínimo, mexa só no necessário e defina como verificar o resultado." Perguntas, explicações,
   relatos de problema, "roda os testes" e respostas curtas não ganham. A detecção é feita no código, sem chamada a
   mais.
+- Um rascunho que pede duas ou mais ações separadas recebe essas ações como passos numerados, na sua ordem, sem
+  acrescentar, juntar nem reordenar nenhuma. O material colado (logs, stack traces, código, saída de comandos) é
+  copiado sem mudanças num bloco de código depois do pedido, e as linhas dentro dele nunca viram rótulos.
 - Nomes de código ganham crases mesmo quando você os digita sem (`withClosing`, `register.tsx`, `CORRECTOR`);
   palavras comuns de programação (commit, branch, build, deploy, merge, push, bug, test) e texto entre aspas ficam
   como digitados.
@@ -197,8 +201,8 @@ O mod é o mesmo; só o nome do plugin mudou. O comando continua `/prompt-master
 
 ## Privacidade e segurança
 
-Cada prompt que você envia, e até 2000 tokens do fim da última resposta do assistente, vai ao modelo Sonnet (esforço
-médio), pela API de modelo do próprio Claude Code, para ser reescrito. Nada é enviado a nenhum outro serviço. Desligue
+Cada prompt que você envia, e até 2000 tokens do fim da última resposta do assistente, vai ao modelo Haiku 5.5 (esforço
+máximo), pela API de modelo do próprio Claude Code, para ser reescrito. Nada é enviado a nenhum outro serviço. Desligue
 a reescrita pelo botão ou por `/prompt-master` para parar.
 
 ## Desenvolver e testar

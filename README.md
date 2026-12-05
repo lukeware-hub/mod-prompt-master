@@ -3,7 +3,7 @@
 English | [Português](README.pt-BR.md)
 
 A Claude Code mod that rewrites each prompt you send into a clearer, more specific and more complete one, using the
-Sonnet model at medium effort, before the assistant reads it.
+Haiku 5.5 model at max effort, before the assistant reads it.
 
 It adds its own interface inside Claude: a **`✦ Prompt Master` button** in the prompt footer, beside the model picker (terminal and Claude
 Desktop), that turns rewriting on or off, and a status line while it works.
@@ -26,7 +26,7 @@ Desktop), that turns rewriting on or off, and a status line while it works.
 ## How it works
 
 1. You send a prompt. While rewriting is on, the status line shows `✦ Prompt Master: rewriting…`.
-2. The mod asks the Sonnet model (medium effort), through Claude Code's own model API, to rewrite the prompt into one
+2. The mod asks the Haiku 5.5 model (max effort), through Claude Code's own model API, to rewrite the prompt into one
    fixed template:
    - `Context:` a short summary of the draft.
    - `Goal:` the improved, corrected prompt. It always says what you want the assistant to do; the question itself
@@ -78,6 +78,7 @@ you should see `mod-prompt-master@mod-prompt-master`, status enabled. The `✦ P
 |--------|--------------|
 | Click `✦ Prompt Master` | rewriting turns on or off for this session; every new session, the first one included, starts off |
 | `/prompt-master` | the same toggle as the button |
+| Start a prompt with `raw:` | it is sent as typed, without the prefix, with no model call, even while rewriting is on |
 | Send a prompt with rewriting on | the status line shows `✦ Prompt Master: rewriting…`, then the assistant gets the Context, Goal and Observation version |
 | Send a rewrite that needs a second look | the status line shows `✦ Prompt Master: checking…` |
 | Send a prompt and the rewrite is dropped | a toast says why; a quick call fixes only the spelling and `✦ Prompt Master: fixing spelling…` shows while it runs |
@@ -108,6 +109,9 @@ you should see `mod-prompt-master@mod-prompt-master`, status enabled. The `✦ P
   Karpathy's coding guidelines in one sentence after the Observation, in Portuguese: "Antes de codar, diga suas
   suposições; faça o mínimo, mexa só no necessário e defina como verificar o resultado." Questions, explanations,
   problem reports, "roda os testes" and short answers do not. Detected in code, so it costs no extra call.
+- A draft that asks for two or more separate actions gets them as numbered steps, in your order, never adding,
+  merging or reordering any. Pasted material (logs, stack traces, code, command output) is copied verbatim into a
+  fenced code block after the request, and lines inside it are never relabeled.
 - Code names get backticks even when you typed them bare (`withClosing`, `register.tsx`, `CORRECTOR`); plain
   programming words (commit, branch, build, deploy, merge, push, bug, test) and quoted text stay as typed.
 - Programming words written in English (commit, branch, deploy, bug and so on) are only spell-fixed, never
@@ -192,8 +196,8 @@ The mod is the same; only the plugin name changed. The command is still `/prompt
 
 ## Privacy and safety
 
-Each prompt you send, and up to 2000 tokens from the end of the assistant's last reply, is sent to the Sonnet model
-(medium effort) through Claude Code's own model API to be rewritten. Nothing is sent to any other service. Turn
+Each prompt you send, and up to 2000 tokens from the end of the assistant's last reply, is sent to the Haiku 5.5 model
+(max effort) through Claude Code's own model API to be rewritten. Nothing is sent to any other service. Turn
 rewriting off with the button or `/prompt-master` to stop it.
 
 ## Develop and test
