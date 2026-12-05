@@ -1,6 +1,6 @@
 {
   "name": "mod-prompt-master",
-  "version": "0.15.0",
+  "version": "0.16.0",
   "description": "Rewrites each prompt into a clearer, structured one before sending; toggle beside the model picker.",
   "author": {
     "name": "lukeware-hub"
