@@ -743,14 +743,14 @@ test('a space the user typed after a less-than sign is kept', async ($, on) => {
   expect(sent).toEqual([`${PLAIN}\n\nGoal: If x < session limit.`])
 })
 
-test('the rewrite and the spelling fallback both use Haiku 5.5 with max effort', async ($, on) => {
+test('the rewrite and the spelling fallback both use Haiku 5.5 with low effort',async ($, on) => {
   const { calls } = engine(on, undefined, {}, [], true, FIXED)
 
   await $.prompt.submit(TYPO)
 
   expect(calls).toEqual([
-    { model: 'claude-haiku-5-5', effort: 'max' },
-    { model: 'claude-haiku-5-5', effort: 'max' },
+    { model: 'claude-haiku-5-5', effort: 'low' },
+    { model: 'claude-haiku-5-5', effort: 'low' },
   ])
 })
 
@@ -833,14 +833,14 @@ test('a technical word that does not fit the context is a typing mistake, and on
   expect(systems[0]).toContain('keeps every word that carries meaning')
 })
 
-test('the last check uses Haiku 5.5 with max effort', async ($, on) => {
+test('the last check uses Haiku 5.5 with low effort',async ($, on) => {
   const { calls } = engine(on, 'Pode fazer.', {}, [], false, '', 'Já pode fazer.')
 
   await $.prompt.submit({ ...PROMPT, text: 'jar pode fazer' })
 
   expect(calls).toEqual([
-    { model: 'claude-haiku-5-5', effort: 'max' },
-    { model: 'claude-haiku-5-5', effort: 'max' },
+    { model: 'claude-haiku-5-5', effort: 'low' },
+    { model: 'claude-haiku-5-5', effort: 'low' },
   ])
 })
 
