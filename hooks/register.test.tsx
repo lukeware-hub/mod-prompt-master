@@ -1550,6 +1550,16 @@ test('a vague draft whose Goal names the subject from the session is kept, not d
   expect(sent[0]).toContain('Goal: Faz a regra do Goal claro')
 })
 
+for (const draft of ['corrige esses bugs no outro mod', 'faz disso um teste no outro mod', 'aplica aquela regra no outro mod', 'corrige nele também no outro mod']) {
+  test(`a draft that points back with "${draft.split(' ')[1]}" is kept when its Goal names the subject from the session`, async ($, on) => {
+    const session = [said('assistant', 'O assunto é a regra do Goal claro, que troca palavras vagas pelo assunto da conversa.')]
+    const goal = 'Context: Pedido para aplicar a regra no outro mod.\nGoal: Aplicar a regra do Goal claro, que troca palavras vagas pelo assunto da conversa, no outro mod.'
+    const { sent } = engine(on, goal, {}, session)
+    await $.prompt.submit({ ...PROMPT, text: draft })
+    expect(sent[0]).toContain('Goal: Aplicar a regra do Goal claro')
+  })
+}
+
 test('every Goal is checked against "O objetivo agora é…" without that sentence being written', async ($, on) => {
   const { systems } = engine(on)
   await $.prompt.submit(PROMPT)
