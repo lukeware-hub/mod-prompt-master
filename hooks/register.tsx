@@ -527,8 +527,9 @@ function trios(text: string) {
 // A Portuguese word that points back at the conversation. A draft with one needs the subject named from the
 // session (A CLEAR GOAL), so its Goal is expected to repeat the session's words and is not taken for a copy.
 // English pronouns (it, this, go on) are too common to tell a reference from a leak, so they are left out.
+// Plurals and the forms joined with de, em or a (esses, disso, nele, daquela, àquele) point back too.
 const VAGUE_WORD =
-  /(?<![\p{L}\p{N}])(?:isso|isto|aquilo|ele|ela|eles|elas|esse|essa|este|esta|continua|manda|segue|op[çc][ãa]o)(?![\p{L}\p{N}])/iu
+  /(?<![\p{L}\p{N}])(?:(?:d|n|à)?(?:isso|isto|aquilo|el[ea]s?|ess[ea]s?|est[ea]s?|aquel[ea]s?)|continua|manda|segue|op[çc][ãa]o)(?![\p{L}\p{N}])/iu
 
 function copiesSession(rewritten: string, session: string, draft: string) {
   const out = trios(goalOf(rewritten))
