@@ -475,7 +475,7 @@ test('the end of the last assistant reply is sent as session context', async ($,
 
   await $.prompt.submit({ ...PROMPT, text: 'sim, pode continuar' })
 
-  expect(asked[0]).toBe(`<session>\n${reply.slice(-8000)}\n</session>\n<draft>\nsim, pode continuar\n</draft>`)
+  expect(asked[0]).toBe(`<session>\n${reply.slice(-3200)}\n</session>\n<draft>\nsim, pode continuar\n</draft>`)
 })
 
 test('user messages never reach the session context', async ($, on) => {

@@ -58,9 +58,11 @@ them itself in code (your text becomes the Goal).
 
 **Option B: from a terminal:**
 
+Install it **per project, never globally**: run the command inside the project folder with `--scope local` (or `--scope project` to share it in the repo). Never use `--scope user`. Even installed, the mod stays off: type `/prompt-master` in a session to turn it on, and again to turn it off. It never runs in other sessions or projects.
+
 ```
 claude plugin marketplace add lukeware-hub/mod-prompt-master
-claude plugin install mod-prompt-master@mod-prompt-master
+claude plugin install mod-prompt-master@mod-prompt-master --scope local
 ```
 
 **Option C: ask Claude.** Say: "install the mod-prompt-master plugin from the lukeware-hub/mod-prompt-master

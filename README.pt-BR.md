@@ -59,9 +59,11 @@ o mod as acrescenta por código (o seu texto vira o Goal).
 
 **Opção B: pelo terminal:**
 
+Instale **por projeto, nunca global**: rode o comando dentro da pasta do projeto com `--scope local` (ou `--scope project` para compartilhar no repositório). Nunca use `--scope user`. Mesmo instalado, o mod fica desligado: digite `/prompt-master` na sessão para ligar, e de novo para desligar. Ele nunca roda em outras sessões nem em outros projetos.
+
 ```
 claude plugin marketplace add lukeware-hub/mod-prompt-master
-claude plugin install mod-prompt-master@mod-prompt-master
+claude plugin install mod-prompt-master@mod-prompt-master --scope local
 ```
 
 **Opção C: peça ao Claude.** Diga: "instala o plugin mod-prompt-master do marketplace
